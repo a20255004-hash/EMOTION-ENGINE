@@ -6,4 +6,4 @@
 export const EMBEDDED = import.meta.env.VITE_EMBEDDED === '1';
 
 export const EMBEDDED_LIMITS =
-  'Vista previa en línea: este marco bloquea las descargas y el micrófono. Captura, grabación y exportación muestran el resultado aquí, pero para guardar archivos ejecuta la app en tu equipo o en su web.';
+  'En esta vista las descargas y el micrófono no están disponibles. La captura y la grabación se muestran aquí mismo.';

@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { AUDIO_TARGETS, PARAM_DEFS } from '../../../shared/params';
 import { AUDIO_SOURCES, type AudioSource, type TrackRef } from '../../../shared/schema';
 import { audioEngine, type AudioState } from '../../audio/AudioEngine';
-import { addDemoTrack, addGeneratedTrack, ensureTrackLoaded, importAudioFile } from '../../audio/tracks';
+import { addDemoTrack, ensureTrackLoaded, importAudioFile } from '../../audio/tracks';
 import { formatBytes, formatTime } from '../../export/files';
-import { ApiError, fetchCapabilities, generateMusic } from '../../integrations/apiClient';
 import { useProjectStore } from '../../state/projectStore';
-import { useUiStore } from '../../state/uiStore';
 import { ConfirmDialog, IconButton, Notice, Section, Slider, Toggle } from '../components/controls';
 import { Icon } from '../components/Icon';
 import { EMBEDDED } from '../../env';
@@ -187,77 +185,6 @@ function Bindings() {
   );
 }
 
-function MusicGenerator() {
-  const caps = useUiStore((s) => s.capabilities);
-  const [prompt, setPrompt] = useState('Pad ambiental lento con pulsos graves suaves');
-  const [duration, setDuration] = useState(12);
-  const [busy, setBusy] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const music = caps?.music;
-
-  if (!music) return <p className="hint">Comprobando servidor…</p>;
-  if (!music.available) {
-    return (
-      <Notice kind="info">
-        <strong>Generación musical no disponible.</strong> {music.reason} El editor funciona sin ella: importa tus archivos o usa la pista de demostración. Para activarla, configura <code>MUSIC_PROVIDER</code> en el
-        servidor (ver README); la clave nunca se envía al navegador.
-      </Notice>
-    );
-  }
-  const max = music.maxDurationSec;
-  const cost = music.costPerSecUsd * duration;
-  const run = async () => {
-    setBusy(true);
-    setError(null);
-    setElapsed(0);
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    const t0 = performance.now();
-    const timer = setInterval(() => setElapsed((performance.now() - t0) / 1000), 200);
-    try {
-      audioEngine.ensure();
-      const r = await generateMusic(prompt, duration, ctrl.signal);
-      await addGeneratedTrack(r.blob, `${r.isMock ? '[Prueba] ' : ''}${prompt.slice(0, 60)}`, r.provider);
-      useUiStore.getState().toast(r.isMock ? 'Pista de prueba generada por el sintetizador del servidor (no es IA).' : `Pista generada con ${r.provider}.`, 'success');
-      useUiStore.getState().setCapabilities(await fetchCapabilities());
-    } catch (e) {
-      setError(e instanceof ApiError || e instanceof Error ? e.message : 'Error desconocido');
-    } finally {
-      clearInterval(timer);
-      setBusy(false);
-      abortRef.current = null;
-    }
-  };
-  return (
-    <div className="stack" data-testid="music-generator">
-      <div className="row wrap">
-        <span className={`badge ${music.isMock ? 'warn' : 'ok'}`}>{music.isMock ? 'Proveedor de prueba (no es IA)' : `Proveedor: ${music.provider}`}</span>
-        <span className="hint">
-          Quedan {music.remainingToday}/{music.dailyLimit} hoy · máx. {max} s
-        </span>
-      </div>
-      <div className="field">
-        <label htmlFor="music-prompt">Descripción</label>
-        <textarea id="music-prompt" className="textarea" value={prompt} maxLength={400} onChange={(e) => setPrompt(e.target.value)} />
-      </div>
-      <Slider label="Duración" value={duration} min={4} max={max} step={1} unit=" s" onChange={setDuration} />
-      <p className="hint">{music.costPerSecUsd > 0 ? `Coste estimado: ~${cost.toFixed(3)} USD (según la tarifa configurada en el servidor).` : 'Coste: no configurado / gratuito en este proveedor.'}</p>
-      {error && <Notice kind="error">{error}</Notice>}
-      <div className="row">
-        <button type="button" className="btn btn-primary" onClick={run} disabled={busy || prompt.trim().length < 3 || music.remainingToday <= 0} data-testid="music-generate">
-          {busy ? <span className="spinner" /> : <Icon name="sparkles" />} {busy ? `Generando… ${elapsed.toFixed(0)} s` : 'Generar pista'}
-        </button>
-        {busy && (
-          <button type="button" className="btn btn-ghost" onClick={() => abortRef.current?.abort()}>
-            Cancelar
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function AmbienceCard() {
   const on = useAmbience();
@@ -455,10 +382,6 @@ export function SoundLabPanel() {
 
       <Section title="Vinculaciones audio → visual" badge={<span className="section-badge">{project.audio.bindings.length}</span>}>
         <Bindings />
-      </Section>
-
-      <Section title="Generación musical (opcional)" defaultOpen={false}>
-        <MusicGenerator />
       </Section>
 
       {confirmDelete && (

@@ -108,14 +108,13 @@ test.describe('Editor por lenguaje natural', () => {
     expect(proj.audio.bindings.some((b: any) => b.source === 'bass' && b.target === 'scale')).toBe(true);
   });
 
-  test('explica lo que no entiende y el modo IA indica que no está configurado', async ({ page }) => {
+  test('explica lo que no entiende y no ofrece modo IA', async ({ page }) => {
     await openStudio(page);
     await page.getByTestId('prompt-input').fill('escribe un poema sobre mi gato');
     await page.getByTestId('prompt-input').press('Enter');
     await expect(page.getByTestId('prompt-unmatched')).toBeVisible();
-    await expect(page.getByTestId('interp-ai')).toBeDisabled();
-    await expect(page.getByTestId('interp-ai')).toContainText('no configurada');
-    await expect(page.getByTestId('cap-ai')).toContainText('local');
+    await expect(page.getByTestId('interp-ai')).toHaveCount(0);
+    await expect(page.getByTestId('cap-ai')).toHaveCount(0);
   });
 
   test('deshacer revierte la instrucción aplicada', async ({ page }) => {

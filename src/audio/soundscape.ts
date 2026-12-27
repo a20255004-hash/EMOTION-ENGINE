@@ -551,7 +551,19 @@ class SoundscapeEngine {
     if (!this.master) {
       this.master = ctx.createGain();
       this.master.gain.value = this.volume;
-      this.master.connect(audioEngine.ambienceInput());
+      // Los paisajes son suaves: un compresor suave y una ganancia de compensación los hacen audibles
+      // en altavoces de portátil o móvil sin que los más fuertes saturen.
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -48;
+      comp.knee.value = 24;
+      comp.ratio.value = 5;
+      comp.attack.value = 0.03;
+      comp.release.value = 0.4;
+      const makeup = ctx.createGain();
+      makeup.gain.value = 1.3;
+      this.master.connect(comp);
+      comp.connect(makeup);
+      makeup.connect(audioEngine.ambienceInput());
       this.noise = makeNoise(ctx, false);
       this.brown = makeNoise(ctx, true);
     }

@@ -120,22 +120,22 @@ export function Welcome() {
             <span key={w} style={{ background: worldArt(w) }} title={WORLDS[w].name} />
           ))}
         </div>
-        <h2 id="welcome-title">Te damos la bienvenida a EMOTION ENGINE</h2>
-        <p>Un estudio audiovisual que se genera en tu navegador. Diez escenarios vivos, cada uno con su propio sonido, que puedes transformar con controles o con palabras.</p>
+        <h2 id="welcome-title">Un lugar para escucharte</h2>
+        <p>
+          EMOTION ENGINE reúne 10 paisajes vivos, cada uno con su propio sonido ambiente. Eliges el que te llame y tú decides qué emoción te despierta: ningún paisaje viene asignado a una emoción.
+        </p>
         <ol className="welcome-steps">
           <li>
-            <strong>Elige un escenario</strong> en el panel o con las teclas 1–0.
+            <strong>Sentir</strong>: escoge un escenario, escucha cómo suena y nombra lo que sientes. Un círculo te guía a respirar y puedes escribir una nota privada.
           </li>
           <li>
-            <strong>Escribe lo que imaginas</strong>: «más lento», «paleta neón», «llévame al bosque», «sorpréndeme».
+            <strong>Studio</strong>: cambia el escenario con controles o frases cortas como «más lento» o «paleta neón».
           </li>
           <li>
-            <strong>Añade música</strong> en Sound Lab y haz que la escena reaccione al ritmo.
-          </li>
-          <li>
-            <strong>Cuenta una historia</strong> en Story y expórtala como imagen o vídeo.
+            <strong>Sound Lab y Story</strong>: haz que la escena reaccione a tu música y enlaza varias escenas en una pequeña historia.
           </li>
         </ol>
+        <p className="hint">No es terapia ni sustituye a un profesional; es un espacio de compañía para conectar contigo.</p>
         <div className="dialog-actions">
           <button type="button" className="btn btn-ghost" onClick={() => start(false)}>
             Entrar sin sonido

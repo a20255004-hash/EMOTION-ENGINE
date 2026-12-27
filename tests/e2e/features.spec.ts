@@ -94,3 +94,17 @@ test.describe('Bienvenida', () => {
     await expect(page.getByTestId('welcome')).toHaveCount(0);
   });
 });
+
+test.describe('Sentir', () => {
+  test('elegir una emoción no cambia el escenario y permite guardar una nota', async ({ page }) => {
+    await page.goto('/?debug');
+    await page.waitForSelector('[data-testid=stage-canvas]');
+    await page.getByTestId('world-forest').click();
+    await page.getByTestId('feel-ansiedad').click();
+    expect(await page.evaluate(() => (window as any).__store.getState().project.scene.world)).toBe('forest');
+    await expect(page.getByTestId('feel-detail')).toBeVisible();
+    await page.getByTestId('feel-note').fill('Hoy me costó soltar el trabajo.');
+    await page.getByTestId('feel-save').click();
+    await expect(page.getByText('Hoy me costó soltar el trabajo.')).toBeVisible();
+  });
+});

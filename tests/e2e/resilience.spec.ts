@@ -34,13 +34,11 @@ test.describe('Estados de error', () => {
   test('sin servidor de integraciones la app funciona en modo local y lo explica', async ({ page }) => {
     await page.route('**/api/**', (r) => r.abort());
     await openStudio(page);
-    await expect(page.getByTestId('interp-ai')).toBeDisabled();
     await page.getByTestId('prompt-input').fill('más rápido');
     await page.getByTestId('prompt-input').press('Enter');
     await expect(page.getByTestId('prompt-changes')).toContainText('Velocidad');
     await page.getByTestId('mode-sound').click();
-    await page.getByText('Generación musical (opcional)').click();
-    await expect(page.getByText('El servidor de integraciones no está en ejecución')).toBeVisible();
+    await expect(page.getByTestId('ambience-card')).toBeVisible();
   });
 
   test('sin WebGL se muestra un mensaje comprensible en lugar de una pantalla rota', async ({ page }) => {

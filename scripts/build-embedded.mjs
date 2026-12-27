@@ -37,7 +37,7 @@ const css = files.filter((f) => f.endsWith('.css')).map((f) => readFileSync(path
 if (js.length !== 1) throw new Error(`Se esperaba un único bundle JS y hay ${js.length}`);
 const safeJs = js[0].replace(/<\/script/gi, '<\\/script');
 const html = `<title>EMOTION ENGINE</title>
-<meta name="description" content="Estudio audiovisual generativo e interactivo en el navegador.">
+<meta name="description" content="Conecta con lo que sientes: paisajes vivos con sonido ambiente, respiración guiada y notas personales.">
 <style>${css.join('\n')}</style>
 <div id="root"></div>
 <script type="module">${safeJs}</script>

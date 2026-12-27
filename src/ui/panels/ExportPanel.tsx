@@ -318,7 +318,6 @@ function ProjectFileExport() {
 }
 
 export function ExportPanel() {
-  const caps = useUiStore((s) => s.capabilities);
   return (
     <div className="inspector-inner" data-testid="panel-export">
       <div className="panel-header">
@@ -334,32 +333,8 @@ export function ExportPanel() {
       <div className="card">
         <VideoExport />
       </div>
-      <div className="card">
-        <div className="export-kind">
-          <span className="ico" style={{ background: 'var(--violet-soft)', color: 'var(--accent-2)' }}>
-            <Icon name="film" />
-          </span>
-          <div className="stack" style={{ gap: 6 }}>
-            <div className="row">
-              <h3 style={{ margin: 0 }}>Vídeo generado por IA</h3>
-              <span className="badge">No disponible</span>
-            </div>
-            <p className="hint" style={{ margin: 0 }}>
-              Sería un vídeo nuevo creado por un modelo generativo externo a partir de la escena o un guion; no una grabación del motor. {caps?.video.reason ?? 'Planificado para una fase posterior.'} La arquitectura de adaptadores del servidor está preparada para añadir el proveedor.
-            </p>
-          </div>
-        </div>
-      </div>
       <Section title="Proyecto y experiencia compartible" defaultOpen={false}>
         <ProjectFileExport />
-        <Notice kind="info">
-          <strong>Experiencia web compartible (fase posterior).</strong> El motor es independiente de la interfaz y se alimenta solo con el JSON del proyecto, de modo que un reproductor ligero podrá publicarlo sin el editor. Ver
-          docs/ARCHITECTURE.md.
-        </Notice>
-        <Notice kind="info">
-          <strong>Alta resolución offline.</strong> Un render 4K/8K fotograma a fotograma sin pérdidas requiere un proceso especializado (render determinista + codificación en servidor). Alternativa funcional actual: captura de
-          imagen hasta el límite de la GPU y grabación 1080p en tiempo real.
-        </Notice>
       </Section>
     </div>
   );

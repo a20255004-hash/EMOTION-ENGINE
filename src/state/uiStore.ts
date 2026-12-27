@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { EngineStats } from '../engine/Engine';
 import type { Capabilities } from '../integrations/apiClient';
 
-export type Mode = 'studio' | 'sound' | 'story' | 'export' | 'library';
+export type Mode = 'feel' | 'studio' | 'sound' | 'story' | 'export' | 'library';
 
 export interface Toast {
   id: number;
@@ -44,7 +44,7 @@ interface UiState {
 let toastId = 0;
 
 export const useUiStore = create<UiState>()((set, get) => ({
-  mode: 'studio',
+  mode: 'feel',
   paused: false,
   stats: null,
   engineError: null,

@@ -173,8 +173,7 @@ export function LibraryPanel() {
       )}
 
       <Notice kind="info">
-        Los proyectos se guardan automáticamente en este navegador (IndexedDB) y hay una copia de recuperación ante recargas o cierres. Las cuentas y la sincronización en la nube llegarán en una fase posterior; mientras tanto,
-        exporta el .json desde Export Studio para llevar un proyecto a otro equipo.
+        Tus proyectos se guardan automáticamente en este navegador, con una copia de recuperación ante recargas o cierres. Para llevar uno a otro dispositivo, exporta el .json desde Export.
       </Notice>
 
       {confirm?.kind === 'delete' && (

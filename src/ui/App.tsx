@@ -1,11 +1,11 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { audioEngine } from '../audio/AudioEngine';
-import { fetchCapabilities } from '../integrations/apiClient';
 import { useProjectStore } from '../state/projectStore';
 import { useUiStore, type Mode } from '../state/uiStore';
 import { storyPlayer } from '../story/player';
 import { Icon, type IconName } from './components/Icon';
 import { IconButton, Notice } from './components/controls';
+import { FeelPanel } from './panels/FeelPanel';
 import { ExportPanel } from './panels/ExportPanel';
 import { LibraryPanel } from './panels/LibraryPanel';
 import { SoundLabPanel } from './panels/SoundLabPanel';
@@ -17,6 +17,7 @@ import { soundscape } from '../audio/soundscape';
 import { Stage } from './Stage';
 
 const MODES: { id: Mode; label: string; icon: IconName }[] = [
+  { id: 'feel', label: 'Sentir', icon: 'sparkles' },
   { id: 'studio', label: 'Studio', icon: 'studio' },
   { id: 'sound', label: 'Sound Lab', icon: 'sound' },
   { id: 'story', label: 'Story', icon: 'story' },
@@ -32,7 +33,6 @@ function TopBar() {
   const saveError = useProjectStore((s) => s.saveError);
   const canUndo = useProjectStore((s) => s.past.length > 0);
   const canRedo = useProjectStore((s) => s.future.length > 0);
-  const caps = useUiStore((s) => s.capabilities);
   const [draft, setDraft] = useState(name);
   useEffect(() => setDraft(name), [name]);
   const { rename, undo, redo, saveNow } = useProjectStore.getState();
@@ -60,9 +60,6 @@ function TopBar() {
         </span>
       </div>
       <div className="topbar-actions">
-        <span className="cap-pill optional" data-on={!!caps?.ai.available} title={caps?.ai.available ? `${caps.ai.provider} · ${caps.ai.model}` : caps?.ai.reason ?? ''} data-testid="cap-ai">
-          <span className="dot" /> IA {caps?.ai.available ? caps.ai.provider : 'local'}
-        </span>
         <IconButton icon="undo" label="Deshacer (Ctrl/⌘ Z)" onClick={undo} disabled={!canUndo} testId="undo" />
         <IconButton icon="redo" label="Rehacer (Ctrl/⌘ Shift Z)" onClick={redo} disabled={!canRedo} testId="redo" />
         <IconButton icon="save" label="Guardar ahora" onClick={() => void saveNow()} disabled={saveStatus === 'saved'} testId="save-now" />
@@ -144,7 +141,6 @@ export function App() {
 
   useEffect(() => {
     void useProjectStore.getState().init();
-    void fetchCapabilities().then((c) => useUiStore.getState().setCapabilities(c));
   }, []);
 
   // El audio se configura según el proyecto aunque Sound Lab esté cerrado.
@@ -179,12 +175,18 @@ export function App() {
         }
       }
     };
-    window.addEventListener('pointerdown', onGesture, { once: true });
-    window.addEventListener('keydown', onGesture, { once: true });
+    // Se intenta en cada gesto: si el navegador dejó el audio en pausa, se reanuda.
+    const resume = () => {
+      onGesture();
+      const ctx = audioEngine.context;
+      if (ctx && ctx.state === 'suspended') void ctx.resume();
+    };
+    window.addEventListener('pointerdown', resume);
+    window.addEventListener('keydown', resume);
     return () => {
       unsub();
-      window.removeEventListener('pointerdown', onGesture);
-      window.removeEventListener('keydown', onGesture);
+      window.removeEventListener('pointerdown', resume);
+      window.removeEventListener('keydown', resume);
     };
   }, []);
 
@@ -224,6 +226,7 @@ export function App() {
         </main>
         <aside className="inspector" aria-label="Panel de propiedades">
           <PanelBoundary resetKey={mode}>
+            {mode === 'feel' && <FeelPanel />}
             {mode === 'studio' && <StudioPanel />}
             {mode === 'sound' && <SoundLabPanel />}
             {mode === 'story' && <StoryPanel />}

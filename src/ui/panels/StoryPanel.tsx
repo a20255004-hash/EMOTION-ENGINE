@@ -3,12 +3,11 @@ import { WORLD_IDS, type WorldId } from '../../../shared/params';
 import { WORLDS, worldPreset } from '../../../shared/presets';
 import { CONSISTENCY_LOCKS, TRANSITIONS, type ConsistencyLock, type StoryScene, type TransitionType } from '../../../shared/schema';
 import { formatTime } from '../../export/files';
-import { ApiError, storyWithAi } from '../../integrations/apiClient';
 import { useProjectStore } from '../../state/projectStore';
 import { useUiStore } from '../../state/uiStore';
 import { storyPlayer } from '../../story/player';
 import { sceneStartTimes, totalDuration } from '../../story/sequence';
-import { STORY_TEMPLATES, scenesFromIdea, scenesFromPlan, scenesFromTemplate } from '../../story/templates';
+import { STORY_TEMPLATES, scenesFromIdea, scenesFromTemplate } from '../../story/templates';
 import { ConfirmDialog, IconButton, Notice, Section, Select, Slider, Toggle } from '../components/controls';
 import { Icon } from '../components/Icon';
 import { worldArt } from './StudioPanel';
@@ -140,13 +139,10 @@ function SceneEditor({ scene, index }: { scene: StoryScene; index: number }) {
 
 export function StoryPanel() {
   const project = useProjectStore((s) => s.project);
-  const caps = useUiStore((s) => s.capabilities);
   const [selected, setSelected] = useState<string | null>(null);
   const [idea, setIdea] = useState('');
   const [count, setCount] = useState(4);
   const [total, setTotal] = useState(32);
-  const [useAi, setUseAi] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendingReplace, setPendingReplace] = useState<StoryScene[] | null>(null);
@@ -184,20 +180,6 @@ export function StoryPanel() {
       setError('Escribe una idea de al menos unas palabras.');
       return;
     }
-    if (useAi && caps?.ai.available) {
-      setBusy(true);
-      try {
-        const plan = await storyWithAi({ idea, sceneCount: count, totalDurationSec: total, consistent: consistency.enabled });
-        setNotes([`Guion generado con ${plan.provider}: «${plan.title}».`]);
-        store.updateSequence({ title: plan.title });
-        offer(scenesFromPlan(plan));
-      } catch (e) {
-        setError(`${e instanceof ApiError || e instanceof Error ? e.message : 'Error'} Puedes usar el generador local.`);
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
     const r = scenesFromIdea(idea, { totalDuration: total, maxScenes: count, fallbackWorld: project.scene.world });
     setNotes(r.notes);
     offer(r.scenes);
@@ -231,18 +213,8 @@ export function StoryPanel() {
           <Slider label="Máx. escenas" value={count} min={2} max={12} step={1} onChange={setCount} />
           <Slider label="Duración total" value={total} min={10} max={300} step={1} unit=" s" onChange={setTotal} />
         </div>
-        <div className="segmented" role="group" aria-label="Generador">
-          <button type="button" aria-pressed={!useAi} onClick={() => setUseAi(false)}>
-            Local (plantillas y reglas)
-          </button>
-          <button type="button" aria-pressed={useAi} disabled={!caps?.ai.available} onClick={() => setUseAi(true)} title={caps?.ai.available ? '' : caps?.ai.reason ?? ''}>
-            IA {caps?.ai.available ? '' : '(no configurada)'}
-          </button>
-        </div>
         <p className="hint">
-          {useAi
-            ? 'La IA propone un guion con operaciones validadas; las escenas se construyen con los presets reales del motor.'
-            : 'El generador local divide la idea en momentos (frases, «luego», «después»…), elige mundo por palabras clave e interpreta cada frase con el intérprete de reglas. No inventa momentos que no escribiste.'}
+          Divide tu idea en momentos (frases, «luego», «después»…), elige un escenario por palabras clave y construye cada escena con los ajustes reales del estudio. No inventa momentos que no escribiste.
         </p>
         {error && <Notice kind="error">{error}</Notice>}
         {notes.map((n, i) => (
@@ -250,8 +222,8 @@ export function StoryPanel() {
             {n}
           </p>
         ))}
-        <button type="button" className="btn btn-primary" onClick={generate} disabled={busy} data-testid="story-generate">
-          {busy ? <span className="spinner" /> : <Icon name="sparkles" />} Generar escenas
+        <button type="button" className="btn btn-primary" onClick={generate} data-testid="story-generate">
+          <Icon name="sparkles" /> Generar escenas
         </button>
       </Section>
 
