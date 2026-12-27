@@ -324,7 +324,27 @@ const VORTEX: Partial<VisualParams> = {
   chromatic: 0.3,
 };
 
-const WORLD_PRESETS: Record<WorldId, Partial<VisualParams>> = {
+
+/* ---- Modo luminoso: ningún escenario parte de fondos oscuros ---- */
+function mixWhite(hex: string, t: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * t));
+  return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+}
+/** Aclara fondos y sombras oscuros hacia tonos pastel que conservan su matiz. */
+function brighten<T extends Partial<VisualParams>>(p: T): T {
+  const out: Partial<VisualParams> = { ...p };
+  if (typeof out.backgroundColor === 'string' && luminance(out.backgroundColor) < 0.55) out.backgroundColor = mixWhite(out.backgroundColor, 0.7);
+  if (typeof out.secondaryColor === 'string' && luminance(out.secondaryColor) < 0.4) out.secondaryColor = mixWhite(out.secondaryColor, 0.5);
+  return out as T;
+}
+const BRIGHT_BOOST: Partial<VisualParams> = { ambientIntensity: 0.8, exposure: 1.12 };
+
+const DARK_WORLD_PRESETS: Record<WorldId, Partial<VisualParams>> = {
   aurora: AURORA,
   forest: FOREST,
   neon: NEON,
@@ -336,6 +356,12 @@ const WORLD_PRESETS: Record<WorldId, Partial<VisualParams>> = {
   cosmos: COSMOS,
   atmosphere: ATMOSPHERE,
 };
+const WORLD_PRESETS = Object.fromEntries(
+  (Object.entries(DARK_WORLD_PRESETS) as [WorldId, Partial<VisualParams>][]).map(([id, pr]) => {
+    const dark = typeof pr.backgroundColor === 'string' && luminance(pr.backgroundColor) < 0.55;
+    return [id, dark ? { ...brighten(pr), ...BRIGHT_BOOST } : pr];
+  }),
+) as Record<WorldId, Partial<VisualParams>>;
 
 export function worldPreset(world: WorldId): VisualParams {
   return { ...defaultParams(), ...WORLD_PRESETS[world] };
@@ -354,7 +380,7 @@ export interface MoodInfo {
   scale?: Partial<Record<keyof VisualParams, number>>;
 }
 
-export const MOODS: Record<MoodId, MoodInfo> = {
+const MOODS_RAW: Record<MoodId, MoodInfo> = {
   serene: {
     id: 'serene',
     label: 'Serena',
@@ -454,6 +480,10 @@ export const MOODS: Record<MoodId, MoodInfo> = {
   },
 };
 
+export const MOODS: Record<MoodId, MoodInfo> = Object.fromEntries(
+  (Object.entries(MOODS_RAW) as [MoodId, MoodInfo][]).map(([id, m]) => [id, m.set ? { ...m, set: brighten(m.set) } : m]),
+) as Record<MoodId, MoodInfo>;
+
 /** Paletas con nombre: cada una fija los seis colores de la escena. */
 export interface PaletteInfo {
   id: string;
@@ -462,7 +492,7 @@ export interface PaletteInfo {
   colors: Pick<VisualParams, 'primaryColor' | 'secondaryColor' | 'accentColor' | 'backgroundColor' | 'lightColor' | 'particleColor'>;
 }
 
-export const PALETTES: PaletteInfo[] = [
+const PALETTES_RAW: PaletteInfo[] = [
   { id: 'sunset', label: 'Atardecer', keywords: ['paleta atardecer', 'colores de atardecer', 'tonos de atardecer', 'paleta sunset'], colors: { primaryColor: '#ff7a59', secondaryColor: '#2a0f2e', accentColor: '#ffcf6b', backgroundColor: '#5b1d3c', lightColor: '#ffd2a0', particleColor: '#ffe0b8' } },
   { id: 'neon', label: 'Neón', keywords: ['paleta neon', 'colores neon', 'tonos neon', 'colores fluor', 'fluorescente'], colors: { primaryColor: '#ff2bd6', secondaryColor: '#10022a', accentColor: '#20f6ff', backgroundColor: '#14002e', lightColor: '#ffcf4d', particleColor: '#ff9df2' } },
   { id: 'pastel', label: 'Pastel', keywords: ['pastel', 'colores suaves', 'tonos suaves'], colors: { primaryColor: '#a8d8ff', secondaryColor: '#4b4a6b', accentColor: '#ffb3d9', backgroundColor: '#c9c3f0', lightColor: '#fff4e0', particleColor: '#fff0fa' } },
@@ -474,3 +504,4 @@ export const PALETTES: PaletteInfo[] = [
   { id: 'gold', label: 'Oro', keywords: ['paleta dorada', 'todo dorado', 'oro y negro', 'lujo', 'lujoso'], colors: { primaryColor: '#c9962e', secondaryColor: '#120c03', accentColor: '#ffe29a', backgroundColor: '#1c1405', lightColor: '#fff0c8', particleColor: '#ffd36b' } },
   { id: 'vapor', label: 'Vaporwave', keywords: ['vaporwave', 'vapor', 'aesthetic'], colors: { primaryColor: '#ff71ce', secondaryColor: '#1d0b3a', accentColor: '#01cdfe', backgroundColor: '#2d1b69', lightColor: '#fffb96', particleColor: '#b967ff' } },
 ];
+export const PALETTES: PaletteInfo[] = PALETTES_RAW.map((pl) => ({ ...pl, colors: brighten(pl.colors) }));

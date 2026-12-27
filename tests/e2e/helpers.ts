@@ -4,6 +4,8 @@ import { expect, type Page } from '@playwright/test';
 export async function openStudio(page: Page, path: string | null = '/?debug') {
   if (path) await page.goto(path);
   await page.waitForSelector('[data-testid=stage-canvas]');
+  // La app abre en «Sentir»; los tests del estudio cambian al módulo Studio.
+  await page.getByTestId('mode-studio').click();
   await page.waitForFunction(() => !!(window as any).__engine && !!(window as any).__store?.getState().project);
   // Deja que el motor produzca algunos fotogramas.
   await page.waitForFunction(() => (window as any).__engine.renderer.info.render.frame > 3, null, { timeout: 30_000 });

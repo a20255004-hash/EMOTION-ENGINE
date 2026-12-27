@@ -86,14 +86,13 @@ test.describe('Export Studio', () => {
     await expect(page.getByTestId('rec-badge')).toHaveCount(0);
   });
 
-  test('distingue captura, grabación y vídeo IA (no disponible, sin botón que prometa)', async ({ page }) => {
+  test('distingue captura y grabación, sin prometer vídeos generados', async ({ page }) => {
     await openStudio(page);
     await page.getByTestId('mode-export').click();
     const panel = page.getByTestId('panel-export');
     await expect(panel.getByRole('heading', { name: 'Captura de imagen' })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Grabación de la experiencia' })).toBeVisible();
-    await expect(panel.getByRole('heading', { name: 'Vídeo generado por IA' })).toBeVisible();
-    await expect(panel.getByText('No disponible')).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Vídeo generado por IA' })).toHaveCount(0);
     await expect(panel.getByRole('button', { name: /generar vídeo/i })).toHaveCount(0);
   });
 });

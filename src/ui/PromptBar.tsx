@@ -1,17 +1,14 @@
 import { useState } from 'react';
 import type { AppliedChange } from '../../shared/operations';
-import { ApiError, interpretWithAi } from '../integrations/apiClient';
 import { LOCAL_CAPABILITIES, interpretLocally } from '../nlp/localInterpreter';
 import { runCommand } from './actions';
 import { useProjectStore } from '../state/projectStore';
-import { useUiStore } from '../state/uiStore';
 import { Icon } from './components/Icon';
 
 const EXAMPLES = ['Haz el movimiento más lento', 'Añade partículas doradas', 'Llévame al bosque', 'Sorpréndeme', 'Paleta vaporwave', 'Activa el sonido ambiente', 'Crea una atmósfera más misteriosa', 'Haz que las formas reaccionen a los graves'];
 
 interface Result {
-  source: 'local' | 'ai';
-  provider?: string;
+  source: 'local';
   instruction: string;
   notes: string[];
   commands: number;
@@ -24,11 +21,8 @@ interface Result {
 export function PromptBar() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [engine, setEngine] = useState<'local' | 'ai'>('local');
   const [result, setResult] = useState<Result | null>(null);
   const [showHelp, setShowHelp] = useState(false);
-  const caps = useUiStore((s) => s.capabilities);
-  const aiAvailable = !!caps?.ai.available;
   const applyOps = useProjectStore((s) => s.applyOps);
   const undo = useProjectStore((s) => s.undo);
 
@@ -41,24 +35,12 @@ export function PromptBar() {
     setResult({ source: 'local', instruction, notes: interp.notes, commands: interp.commands.length, changes: r?.changes ?? [], unmatched: interp.unmatched, rejected: r?.rejected.length ?? 0 });
   };
 
-  const runAi = async (instruction: string) => {
-    const p = useProjectStore.getState().project!;
-    try {
-      const plan = await interpretWithAi(instruction, { world: p.scene.world, params: p.scene.params, bindings: p.audio.bindings });
-      const r = applyOps(plan.operations);
-      setResult({ source: 'ai', provider: plan.provider, instruction, notes: plan.explanation ? [plan.explanation] : [], commands: 0, changes: r?.changes ?? [], unmatched: [], rejected: r?.rejected.length ?? 0 });
-    } catch (e) {
-      setResult({ source: 'ai', instruction, notes: [], commands: 0, changes: [], unmatched: [], rejected: 0, error: e instanceof ApiError || e instanceof Error ? e.message : 'Error desconocido' });
-    }
-  };
-
   const submit = async (value = text) => {
     const instruction = value.trim();
     if (!instruction || busy) return;
     setBusy(true);
     try {
-      if (engine === 'ai' && aiAvailable) await runAi(instruction);
-      else runLocal(instruction);
+      runLocal(instruction);
       setText('');
     } finally {
       setBusy(false);
@@ -92,21 +74,6 @@ export function PromptBar() {
         </button>
       </div>
       <div className="prompt-meta">
-        <div className="segmented" role="group" aria-label="Intérprete" style={{ padding: 2 }}>
-          <button type="button" aria-pressed={engine === 'local'} onClick={() => setEngine('local')} data-testid="interp-local">
-            Local (reglas)
-          </button>
-          <button
-            type="button"
-            aria-pressed={engine === 'ai'}
-            disabled={!aiAvailable}
-            onClick={() => setEngine('ai')}
-            title={aiAvailable ? `IA: ${caps?.ai.provider} · ${caps?.ai.model}` : caps?.ai.reason ?? 'IA no configurada'}
-            data-testid="interp-ai"
-          >
-            IA {aiAvailable ? `· ${caps?.ai.provider}` : '· no configurada'}
-          </button>
-        </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp}>
           <Icon name="info" /> ¿Qué entiende?
         </button>
@@ -121,17 +88,14 @@ export function PromptBar() {
       {showHelp && (
         <div className="prompt-result">
           <div className="hint">
-            <strong>Intérprete local</strong> (sin conexión, basado en reglas). Reconoce:
+            Entiendo frases cortas como estas:
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
               {LOCAL_CAPABILITIES.map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
             <p style={{ margin: '6px 0 0' }}>
-              No entiende metáforas complejas ni referencias a objetos que el motor no tiene.{' '}
-              {aiAvailable
-                ? 'Para instrucciones abiertas usa el modo IA: el modelo solo puede proponer operaciones del mismo esquema validado.'
-                : `El modo IA está desactivado: ${caps?.ai.reason ?? 'no hay un proveedor configurado en el servidor'}.`}
+              No interpreto descripciones libres ni objetos que el escenario no tiene: cambio velocidad, color, atmósfera, escenario y sonido.
             </p>
           </div>
         </div>
@@ -139,7 +103,7 @@ export function PromptBar() {
       {result && (
         <div className="prompt-result" data-testid="prompt-result" aria-live="polite">
           <div className="row wrap">
-            <span className={`badge ${result.source === 'ai' ? 'violet' : 'accent'}`}>{result.source === 'ai' ? `IA · ${result.provider ?? '—'}` : 'Local'}</span>
+            <span className="badge accent">Aplicado</span>
             <span className="hint grow">«{result.instruction}»</span>
             {result.changes.length > 0 && (
               <button
@@ -155,17 +119,6 @@ export function PromptBar() {
               </button>
             )}
           </div>
-          {result.error && (
-            <div className="notice error">
-              <Icon name="warning" />
-              <div>
-                {result.error}{' '}
-                <button type="button" className="btn btn-sm" onClick={() => runLocal(result.instruction)}>
-                  Probar con el intérprete local
-                </button>
-              </div>
-            </div>
-          )}
           {result.notes.map((n, i) => (
             <div key={i} className="hint">
               {n}
@@ -185,12 +138,11 @@ export function PromptBar() {
             <div className="notice warn" data-testid="prompt-unmatched">
               <Icon name="warning" />
               <div>
-                No reconocí: {result.unmatched.map((u) => `«${u}»`).join(', ')}. Pulsa «¿Qué entiende?» para ver el vocabulario disponible
-                {aiAvailable ? ' o prueba el modo IA.' : '.'}
+                No reconocí: {result.unmatched.map((u) => `«${u}»`).join(', ')}. Pulsa «¿Qué entiende?» para ver el vocabulario disponible.
               </div>
             </div>
           )}
-          {!result.error && result.changes.length === 0 && result.unmatched.length === 0 && result.commands === 0 && <div className="hint">La escena ya cumplía esa instrucción; no hubo cambios.</div>}
+          {result.changes.length === 0 && result.unmatched.length === 0 && result.commands === 0 && <div className="hint">La escena ya cumplía esa instrucción; no hubo cambios.</div>}
           {result.rejected > 0 && <div className="hint">{result.rejected} operación(es) rechazada(s) por no cumplir el esquema.</div>}
         </div>
       )}

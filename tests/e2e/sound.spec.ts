@@ -66,16 +66,12 @@ test.describe('Sound Lab', () => {
     await expect.poll(async () => (await getEffective(page)).scale, { timeout: 10_000 }).toBeCloseTo(base);
   });
 
-  test('pista de demostración sintetizada y generación musical con proveedor de prueba', async ({ page }) => {
+  test('pista de demostración sintetizada', async ({ page }) => {
     await openStudio(page);
     await page.getByTestId('mode-sound').click();
     await page.getByTestId('add-demo-track').click();
     await expect(page.getByTestId('track-item').first()).toContainText('demostración', { timeout: 30_000 });
-    await page.getByText('Generación musical (opcional)').click();
-    await expect(page.getByTestId('music-generator')).toContainText('Proveedor de prueba (no es IA)');
-    await page.getByTestId('music-generate').click();
-    await expect(page.getByTestId('track-item')).toHaveCount(2, { timeout: 30_000 });
-    await expect(page.getByTestId('track-list')).toContainText('[Prueba]');
+    await expect(page.getByText('Generación musical')).toHaveCount(0);
   });
 
   test('rechaza archivos que no son audio con un mensaje claro', async ({ page }) => {

@@ -126,15 +126,15 @@ export function StudioPanel() {
     <div className="inspector-inner" data-testid="panel-studio">
       <div className="panel-header">
         <div>
-          <h2>Experience Studio</h2>
-          <p>10 escenarios vivos. Elige uno y ajústalo en tiempo real.</p>
+          <h2>Escenarios</h2>
+          <p>10 paisajes vivos, cada uno con su sonido. Elige uno y ajústalo mientras se mueve.</p>
         </div>
         <div className="row" style={{ gap: 4 }}>
           <button className="btn btn-sm" onClick={surprise} title="Escena al azar (S)" data-testid="btn-surprise-panel">
             <Icon name="dice" /> Sorpréndeme
           </button>
           <button className="btn btn-ghost btn-sm" onClick={resetParams} title="Restablecer el preset del mundo" data-testid="btn-reset-params">
-            <Icon name="reset" /> Preset
+            <Icon name="reset" /> Restablecer
           </button>
         </div>
       </div>
