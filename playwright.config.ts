@@ -1,6 +1,12 @@
+import fs from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
-const chromiumPath = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+// Chromium preinstalado del entorno (la ruta cambia con la versión); CHROMIUM_PATH tiene prioridad.
+const chromiumPath =
+  process.env.CHROMIUM_PATH ??
+  (fs.existsSync('/opt/pw-browsers')
+    ? fs.readdirSync('/opt/pw-browsers').flatMap((d) => [`/opt/pw-browsers/${d}/chrome-linux64/chrome`, `/opt/pw-browsers/${d}/chrome-linux/chrome`]).find((p) => fs.existsSync(p))
+    : undefined);
 
 export default defineConfig({
   testDir: 'tests/e2e',

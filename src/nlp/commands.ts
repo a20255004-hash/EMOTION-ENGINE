@@ -48,6 +48,7 @@ const RULES: Rule[] = [
   { re: /\b(reinicia|reiniciar|reset|desde el principio)\b(?!.*\b(parametros|valores|ajustes)\b)/, cmd: { kind: 'reset' }, label: 'Reiniciar animación y cámara' },
   { re: /\b(pausa|pausar|congela|congelar|deten la animacion|para la animacion|pon en pausa)\b/, cmd: { kind: 'pause' }, label: 'Pausar' },
   { re: /\b(reanuda|reanudar|continua|quita la pausa|sigue la animacion|play)\b/, cmd: { kind: 'play' }, label: 'Reanudar' },
+  { re: /\b(abre|ve a|ir a|llevame a|muestra|abrir|consulta|consultar)\b.*\b(tao|i ching|iching|oraculo|cinco elementos|wu xing|yin ?yang)\b/, cmd: { kind: 'open', mode: 'tao' }, label: 'Abrir el Tao' },
   { re: /\b(abre|ve a|ir a|llevame a|muestra|abrir)\b.*\b(sound ?lab|laboratorio de sonido|panel de sonido)\b/, cmd: { kind: 'open', mode: 'sound' }, label: 'Abrir Sound Lab' },
   { re: /\b(abre|ve a|ir a|muestra|abrir)\b.*\b(story|historias?|secuencias?|escenas)\b/, cmd: { kind: 'open', mode: 'story' }, label: 'Abrir Story' },
   { re: /\b(abre|ve a|ir a|muestra|abrir)\b.*\b(export|exportar|exportacion)\b/, cmd: { kind: 'open', mode: 'export' }, label: 'Abrir Export' },

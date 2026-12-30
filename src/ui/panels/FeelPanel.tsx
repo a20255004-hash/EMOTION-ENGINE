@@ -6,6 +6,48 @@ import { soundscape } from '../../audio/soundscape';
 import { WorldPicker } from './StudioPanel';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/controls';
+import { Seal } from '../components/Tao';
+import { ELEMENTS, EMOTION_ELEMENT, balancerOf } from '../../tao/elements';
+import { WORLDS } from '../../../shared/presets';
+import { useProjectStore } from '../../state/projectStore';
+
+/** Lectura de la emoción elegida desde los Cinco Elementos: una invitación, nunca una asignación. */
+function EasternLens({ emotionId }: { emotionId: string }) {
+  const lens = EMOTION_ELEMENT[emotionId];
+  const setWorld = useProjectStore((s) => s.setWorld);
+  if (!lens) return null;
+  const e = ELEMENTS[lens.element];
+  const bal = ELEMENTS[balancerOf(lens.element)];
+  const openTao = () => {
+    useUiStore.getState().setTaoElement(e.id);
+    useUiStore.getState().setMode('tao');
+  };
+  return (
+    <div className="eastern-lens" style={{ ['--el' as string]: e.color }} data-testid="eastern-lens">
+      <div className="row">
+        <Seal glyph={e.glyph} size="md" color={e.color} />
+        <div className="grow">
+          <span className="verse-kicker">Mirada oriental</span>
+          <strong>
+            {e.name} · {e.season.toLowerCase()} · tono {e.tone.glyph} {e.tone.pinyin}
+          </strong>
+        </div>
+      </div>
+      <p>{lens.note}</p>
+      <div className="row wrap">
+        <button type="button" className="btn btn-sm" onClick={() => soundscape.chime(e.voice, e.tone.midi)}>
+          <Icon name="volume" /> Escuchar su tono
+        </button>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={() => setWorld(bal.worlds[0])} data-testid="lens-balance">
+          {bal.glyph} Paisaje que equilibra: {WORLDS[bal.worlds[0]].name}
+        </button>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={openTao}>
+          <Icon name="yinyang" /> Ver los Cinco Elementos
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const NOTES_KEY = 'emotion-engine:feel-notes-v1';
 interface Note {
@@ -147,6 +189,7 @@ export function FeelPanel() {
       {current ? (
         <div className="feel-detail" data-testid="feel-detail" aria-live="polite">
           <p className="feel-message">{current.message}</p>
+          <EasternLens emotionId={current.id} />
           <Breathing breath={current.breath} />
           <div className="field">
             <label htmlFor="feel-note">{current.prompts[promptIdx]}</label>

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import type { EngineStats } from '../engine/Engine';
 import type { Capabilities } from '../integrations/apiClient';
+import type { ElementId } from '../tao/elements';
 
-export type Mode = 'feel' | 'studio' | 'sound' | 'story' | 'export' | 'library';
+export type Mode = 'feel' | 'tao' | 'studio' | 'sound' | 'story' | 'export' | 'library';
 
 export interface Toast {
   id: number;
@@ -29,6 +30,9 @@ interface UiState {
   recording: boolean;
   helpOpen: boolean;
   setHelpOpen(v: boolean): void;
+  /** Elemento que la rueda de los Cinco Elementos muestra (null = el del escenario). */
+  taoElement: ElementId | null;
+  setTaoElement(e: ElementId | null): void;
   setMode(mode: Mode): void;
   setPaused(p: boolean): void;
   setStats(s: EngineStats): void;
@@ -55,6 +59,8 @@ export const useUiStore = create<UiState>()((set, get) => ({
   recording: false,
   helpOpen: false,
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  taoElement: null,
+  setTaoElement: (taoElement) => set({ taoElement }),
   setMode: (mode) => set({ mode }),
   setPaused: (paused) => set({ paused }),
   setStats: (stats) => set({ stats }),
