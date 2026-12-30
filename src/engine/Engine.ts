@@ -18,6 +18,12 @@ import { DesertWorld } from './worlds/DesertWorld';
 import { AbyssWorld } from './worlds/AbyssWorld';
 import { CrystalWorld } from './worlds/CrystalWorld';
 import { VortexWorld } from './worlds/VortexWorld';
+import { ZenWorld } from './worlds/ZenWorld';
+import { BambooWorld } from './worlds/BambooWorld';
+import { LotusWorld } from './worlds/LotusWorld';
+import { InkMountainsWorld } from './worlds/InkMountainsWorld';
+import { LanternsWorld } from './worlds/LanternsWorld';
+import { SakuraWorld } from './worlds/SakuraWorld';
 
 export interface EngineStats {
   fps: number;
@@ -58,6 +64,12 @@ const WORLD_FACTORY: Record<WorldId, () => World> = {
   abyss: () => new AbyssWorld(),
   crystal: () => new CrystalWorld(),
   vortex: () => new VortexWorld(),
+  zen: () => new ZenWorld(),
+  bamboo: () => new BambooWorld(),
+  lotus: () => new LotusWorld(),
+  inkmountains: () => new InkMountainsWorld(),
+  lanterns: () => new LanternsWorld(),
+  sakura: () => new SakuraWorld(),
 };
 
 export class WebGLUnavailableError extends Error {}
@@ -93,7 +105,13 @@ export class Engine {
   private lowFpsTime = 0;
   private listeners = new Set<(s: EngineStats) => void>();
   private frameHooks = new Set<(dt: number) => void>();
+  private pulse = 0;
+  private pointerDown: { x: number; y: number; t: number } | null = null;
+  private raycaster = new THREE.Raycaster();
+  private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   onContextLost: (() => void) | null = null;
+  /** Se llama tras cada toque sobre la escena (p. ej. para que suene). */
+  onTap: ((world: WorldId, point: THREE.Vector3) => void) | null = null;
 
   constructor(private container: HTMLElement, world: WorldId, params: VisualParams) {
     try {
@@ -120,6 +138,17 @@ export class Engine {
       e.preventDefault();
       cancelAnimationFrame(this.raf);
       this.onContextLost?.();
+    });
+
+    // Un toque corto (sin arrastrar) interactúa con el escenario; arrastrar sigue moviendo la cámara.
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary) this.pointerDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      const d = this.pointerDown;
+      this.pointerDown = null;
+      if (!d || !e.isPrimary) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && performance.now() - d.t < 450) this.tapAt(e.clientX, e.clientY);
     });
 
     this.camera = new THREE.PerspectiveCamera(params.fov, 1, 0.1, 2500);
@@ -239,6 +268,26 @@ export class Engine {
     return () => this.frameHooks.delete(fn);
   }
 
+  /**
+   * Toque en coordenadas de pantalla: busca el punto del plano de interacción
+   * del mundo y le entrega el gesto. Todos los mundos además «laten» un instante.
+   */
+  tapAt(clientX: number, clientY: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    this.plane.constant = -(this.world.interactY ?? 0);
+    const hit = new THREE.Vector3();
+    const ray = this.raycaster.ray;
+    const t = ray.intersectPlane(this.plane, hit) ? ray.origin.distanceTo(hit) : Infinity;
+    // Mirando al cielo o muy lejos: el gesto ocurre a una distancia fija delante de la cámara.
+    if (!Number.isFinite(t) || t > 220) ray.at(60, hit);
+    this.world.interact?.(hit, this.animTime);
+    this.pulse = 1;
+    this.onTap?.(this.world.id, hit);
+  }
+
   private resize() {
     if (this.disposed) return;
     let w: number;
@@ -272,7 +321,7 @@ export class Engine {
     }
     this.rig.setDepth(p.depth);
     this.renderer.toneMappingExposure = p.exposure;
-    this.bloom.strength = p.intensity * 0.85;
+    this.bloom.strength = p.intensity * 0.85 * (this.world.bloomScale ?? 1);
     this.bloom.radius = p.glowRadius;
     const u = this.final.uniforms;
     u.uTime.value = this.animTime;
@@ -287,7 +336,12 @@ export class Engine {
 
   private renderFrame(dt: number) {
     for (const hook of this.frameHooks) hook(dt);
-    const p = this.modulator ? this.modulator(this.base) : this.base;
+    let p = this.modulator ? this.modulator(this.base) : this.base;
+    if (this.pulse > 0.002) {
+      // Latido breve tras un toque: más brillo y ondas, que se desvanecen solos.
+      p = { ...p, intensity: p.intensity + this.pulse * 0.35, waveAmplitude: p.waveAmplitude + this.pulse * 0.2 };
+      this.pulse *= Math.exp(-dt * 2.2);
+    }
     this.effective = p;
     if (!this.paused) this.animTime += dt * p.speed;
     this.rig.update(dt, p.cameraSpeed, !this.paused);

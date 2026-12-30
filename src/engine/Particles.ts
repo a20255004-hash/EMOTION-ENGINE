@@ -13,6 +13,12 @@ export interface ParticleOptions {
   baseSize: number;
   /** Mezcla aditiva para brillo; normal para polvo opaco. */
   additive?: boolean;
+  /** Uniformes propios que usa `motion` (se declaran con `header`). */
+  uniforms?: Record<string, THREE.IUniform>;
+  /** Declaraciones GLSL adicionales (uniformes, funciones) para `motion`. */
+  header?: string;
+  /** Silueta de cada partícula: punto luminoso (por defecto) o pétalo/hoja. */
+  shape?: 'glow' | 'petal';
 }
 
 /**
@@ -57,12 +63,14 @@ export class Particles {
         uFogDensity: { value: 0 },
         uFogColor: { value: new THREE.Color('#000000') },
         uCenter: { value: new THREE.Vector3() },
+        ...opts.uniforms,
       },
       vertexShader: /* glsl */ `
         uniform float uTime; uniform float uSpeed; uniform float uSize; uniform float uScale; uniform float uPixelRatio; uniform vec3 uCenter;
         attribute vec4 aRand;
-        varying float vTwinkle; varying float vDepth; varying float vMix;
+        varying float vTwinkle; varying float vDepth; varying float vMix; varying float vSpin;
         ${NOISE_GLSL}
+        ${opts.header ?? ''}
         void main(){
           vec3 p = position;
           ${opts.motion}
@@ -71,20 +79,34 @@ export class Particles {
           vDepth = -mv.z;
           vTwinkle = 0.55 + 0.45 * sin(uTime * (1.5 + aRand.y * 3.0) + aRand.x * 40.0);
           vMix = aRand.z;
+          vSpin = uTime * (0.6 + aRand.x * 1.8) + aRand.y * 6.2831;
           gl_PointSize = uSize * uScale * (0.5 + aRand.w) * uPixelRatio * (120.0 / max(vDepth, 0.5));
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uColor; uniform vec3 uAccent; uniform float uOpacity; uniform float uFogDensity; uniform vec3 uFogColor;
-        varying float vTwinkle; varying float vDepth; varying float vMix;
+        varying float vTwinkle; varying float vDepth; varying float vMix; varying float vSpin;
         void main(){
           vec2 c = gl_PointCoord - 0.5;
-          float d = length(c);
+          ${
+            opts.shape === 'petal'
+              ? `float cs = cos(vSpin), sn = sin(vSpin);
+          c = mat2(cs, -sn, sn, cs) * c;
+          c.x *= 1.0 + 0.8 * abs(sin(vSpin * 0.7));
+          float d = length(vec2(c.x * 1.7, c.y));
+          if (d > 0.42) discard;
+          float glow = smoothstep(0.42, 0.25, d);`
+              : `float d = length(c);
           if (d > 0.5) discard;
           float core = smoothstep(0.5, 0.0, d);
-          float glow = core * core;
+          float glow = core * core;`
+          }
           vec3 col = mix(uColor, uAccent, step(0.82, vMix) * 0.6);
           float fog = exp(-uFogDensity * uFogDensity * vDepth * vDepth);
-          gl_FragColor = vec4(col * (0.6 + glow * 1.4), glow * vTwinkle * uOpacity * fog);
+          ${
+            opts.shape === 'petal'
+              ? 'gl_FragColor = vec4(col * (0.8 + 0.3 * vTwinkle) * (0.85 + 0.15 * glow), glow * uOpacity * fog);'
+              : 'gl_FragColor = vec4(col * (0.6 + glow * 1.4), glow * vTwinkle * uOpacity * fog);'
+          }
         }`,
     });
     this.points = new THREE.Points(this.geometry, this.material);

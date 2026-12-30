@@ -3,13 +3,13 @@ import { canvasStats, diff, getEffective, getParams, openStudio, setRange } from
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 test.describe('Experience Studio', () => {
-  test('los 10 escenarios se renderizan con imagen distinta y sin errores', async ({ page }) => {
-    test.setTimeout(150_000);
+  test('los 16 escenarios se renderizan con imagen distinta y sin errores', async ({ page }) => {
+    test.setTimeout(320_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
     await openStudio(page);
-    const worlds = ['ocean', 'cosmos', 'atmosphere', 'aurora', 'forest', 'neon', 'desert', 'abyss', 'crystal', 'vortex'];
+    const worlds = ['ocean', 'cosmos', 'atmosphere', 'aurora', 'forest', 'neon', 'desert', 'abyss', 'crystal', 'vortex', 'zen', 'bamboo', 'lotus', 'inkmountains', 'lanterns', 'sakura'];
     const shots: number[][] = [];
     for (const w of worlds) {
       await page.getByTestId(`world-${w}`).click();

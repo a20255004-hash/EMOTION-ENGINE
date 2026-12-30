@@ -15,9 +15,12 @@ import { PromptBar } from './PromptBar';
 import { HelpDialog, Welcome } from './Overlays';
 import { soundscape } from '../audio/soundscape';
 import { Stage } from './Stage';
+import { TaoPanel } from './panels/TaoPanel';
+import { Taijitu } from './components/Tao';
 
 const MODES: { id: Mode; label: string; icon: IconName }[] = [
   { id: 'feel', label: 'Sentir', icon: 'sparkles' },
+  { id: 'tao', label: 'Tao', icon: 'yinyang' },
   { id: 'studio', label: 'Studio', icon: 'studio' },
   { id: 'sound', label: 'Sound Lab', icon: 'sound' },
   { id: 'story', label: 'Story', icon: 'story' },
@@ -39,9 +42,9 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="brand-mark" aria-hidden />
+        <Taijitu size={26} />
         <span className="word">EMOTION ENGINE</span>
-        <small>STUDIO</small>
+        <small lang="zh">情之道</small>
       </div>
       <span className="topbar-sep" />
       <div className="project-title">
@@ -227,6 +230,7 @@ export function App() {
         <aside className="inspector" aria-label="Panel de propiedades">
           <PanelBoundary resetKey={mode}>
             {mode === 'feel' && <FeelPanel />}
+            {mode === 'tao' && <TaoPanel />}
             {mode === 'studio' && <StudioPanel />}
             {mode === 'sound' && <SoundLabPanel />}
             {mode === 'story' && <StoryPanel />}

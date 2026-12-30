@@ -98,6 +98,17 @@ export const STORY_TEMPLATES: StoryTemplate[] = [
       { name: 'Aceleración', description: 'Todo se vuelve más rápido y brillante.', world: 'neon', duration: 8, transition: 'morph', mood: 'euphoric', ops: [{ op: 'scaleNumber', param: 'speed', factor: 1.6 }] },
       { name: 'Hiperespacio', description: 'El túnel cuántico se abre.', world: 'vortex', duration: 10, transition: 'flash', ops: [{ op: 'bindAudio', source: 'beat', target: 'speed', amount: 0.25 }] },
     ],
+  },  {
+    id: 'five-elements',
+    name: 'El viaje de los Cinco Elementos',
+    summary: 'Recorre el ciclo de generación 木 → 火 → 土 → 金 → 水: madera, fuego, tierra, metal y agua.',
+    scenes: [
+      { name: '木 Madera · primavera', description: 'El bambú crece hacia la luz y el viento lo dobla sin romperlo.', world: 'bamboo', duration: 12, transition: 'fade' },
+      { name: '火 Fuego · verano', description: 'Las linternas suben: la alegría que calienta y se comparte.', world: 'lanterns', duration: 12, transition: 'fade' },
+      { name: '土 Tierra · centro', description: 'La arena rastrillada vuelve al centro: asentarse, confiar.', world: 'zen', duration: 12, transition: 'fade' },
+      { name: '金 Metal · otoño', description: 'Montañas de tinta y niebla: soltar lo que ya cumplió.', world: 'inkmountains', duration: 12, transition: 'fade' },
+      { name: '水 Agua · invierno', description: 'El estanque quieto guarda y aclara. Y el ciclo vuelve a empezar.', world: 'lotus', duration: 14, transition: 'fade' },
+    ],
   },
 ];
 

@@ -49,6 +49,8 @@ export function attachEngine(e: Engine): () => void {
     lastFollow = now;
     soundscape.follow(e.worldId, e.currentParams);
   });
+  // Tocar la escena también suena: una nota del paisaje sonoro activo.
+  e.onTap = (world) => soundscape.tap(world);
   e.setModulator((base) => {
     const p = useProjectStore.getState().project;
     if (!p) return base;
@@ -57,6 +59,7 @@ export function attachEngine(e: Engine): () => void {
     return modulate(base, overrideBindings ?? p.audio.bindings, frame, settings);
   });
   return () => {
+    e.onTap = null;
     unsub();
     unhookSound();
     if (engine === e) engine = null;

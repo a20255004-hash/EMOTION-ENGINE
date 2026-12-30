@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PARAM_DEFS, PARAM_GROUPS, PARAM_IDS, WORLD_IDS, type ParamId, type VisualParams, type WorldId } from '../../../shared/params';
 import { MOODS, MOOD_IDS, PALETTES, WORLDS, worldPreset } from '../../../shared/presets';
+import { ELEMENTS, WORLD_ELEMENT } from '../../tao/elements';
 import { SOUNDSCAPE_INFO } from '../../audio/soundscape';
 import { surprise } from '../actions';
 import { getEngine } from '../../engine/host';
@@ -33,6 +34,18 @@ export function worldArt(world: WorldId, p?: Partial<VisualParams>) {
       return `radial-gradient(circle at 50% 50%, ${lc} 0 4%, transparent 18%), conic-gradient(from 210deg at 50% 52%, ${pc}, ${ac}, ${sc}, ${pc}, ${ac}88, ${sc}, ${pc})`;
     case 'vortex':
       return `radial-gradient(circle at 50% 50%, ${lc} 0 5%, transparent 12%), repeating-radial-gradient(circle at 50% 50%, ${pc} 0 7px, ${ac} 7px 9px, ${bg} 9px 15px)`;
+    case 'zen':
+      return `radial-gradient(ellipse 13% 10% at 32% 66%, ${sc} 0 70%, transparent 72%), repeating-radial-gradient(ellipse at 32% 66%, ${pc} 0 4px, ${sc}55 4px 5px) 0 55% / 100% 45% no-repeat, radial-gradient(circle at 80% 30%, ${ac} 0 9%, transparent 10%), linear-gradient(180deg, ${bg} 0 55%, ${pc} 56%)`;
+    case 'bamboo':
+      return `repeating-linear-gradient(92deg, transparent 0 14px, ${sc} 14px 17px, transparent 17px 26px, ${pc} 26px 28px, transparent 28px 40px), linear-gradient(160deg, ${lc}cc 0 10%, transparent 40%), linear-gradient(180deg, ${bg} 0%, ${pc}88 100%)`;
+    case 'lotus':
+      return `radial-gradient(circle at 40% 70%, ${ac} 0 5%, transparent 6%), radial-gradient(ellipse 14% 6% at 42% 73%, ${pc} 0 80%, transparent 82%), radial-gradient(ellipse 11% 5% at 72% 82%, ${pc} 0 80%, transparent 82%), radial-gradient(circle at 72% 26%, ${lc} 0 7%, transparent 8%), linear-gradient(180deg, ${bg} 0 52%, ${sc}aa 53%, ${bg} 100%)`;
+    case 'inkmountains':
+      return `radial-gradient(circle at 74% 28%, ${ac} 0 7%, transparent 8%), radial-gradient(ellipse 9% 40% at 30% 70%, ${pc}dd 0 60%, transparent 62%), radial-gradient(ellipse 7% 32% at 52% 74%, ${sc} 0 60%, transparent 62%), radial-gradient(ellipse 6% 24% at 66% 78%, ${sc}88 0 60%, transparent 62%), linear-gradient(180deg, ${bg} 0 70%, #ffffff 72%, ${bg} 100%)`;
+    case 'lanterns':
+      return `radial-gradient(circle at 30% 30%, ${ac} 0 2.5%, transparent 3%), radial-gradient(circle at 62% 20%, ${pc} 0 2%, transparent 2.5%), radial-gradient(circle at 78% 42%, ${ac} 0 2%, transparent 2.6%), radial-gradient(circle at 46% 48%, ${pc} 0 1.6%, transparent 2.2%), radial-gradient(circle at 20% 58%, ${ac} 0 1.4%, transparent 2%), linear-gradient(180deg, ${sc} 0%, ${bg} 62%, ${sc}cc 63% 100%)`;
+    case 'sakura':
+      return `radial-gradient(ellipse 22% 18% at 28% 40%, ${pc} 0 70%, transparent 72%), radial-gradient(ellipse 20% 16% at 74% 34%, ${ac}cc 0 70%, transparent 72%), linear-gradient(90deg, transparent 47%, #d2402d 47% 49%, transparent 49% 61%, #d2402d 61% 63%, transparent 63%) 0 70% / 100% 30% no-repeat, linear-gradient(180deg, ${bg} 0 62%, #a9c96a 63%)`;
   }
 }
 
@@ -45,11 +58,16 @@ export function WorldPicker() {
     <div className="stack">
       <div className="world-grid" role="group" aria-label="Escenarios">
         {WORLD_IDS.map((id, i) => (
-          <button key={id} type="button" className="world-card" aria-pressed={world === id} onClick={() => setWorld(id)} title={`${WORLDS[id].tagline} · tecla ${SHORTCUT(i)}`} data-testid={`world-${id}`}>
+          <button key={id} type="button" className="world-card" aria-pressed={world === id} onClick={() => setWorld(id)} title={i < 10 ? `${WORLDS[id].tagline} · tecla ${SHORTCUT(i)}` : WORLDS[id].tagline} data-testid={`world-${id}`}>
             <span className="art" style={{ background: worldArt(id) }} />
-            <kbd className="world-key" aria-hidden>
-              {SHORTCUT(i)}
-            </kbd>
+            {i < 10 && (
+              <kbd className="world-key" aria-hidden>
+                {SHORTCUT(i)}
+              </kbd>
+            )}
+            <span className="world-seal" style={{ background: ELEMENTS[WORLD_ELEMENT[id]].color }} title={`Elemento ${ELEMENTS[WORLD_ELEMENT[id]].name}`} lang="zh">
+              {ELEMENTS[WORLD_ELEMENT[id]].glyph}
+            </span>
             <span className="name">{WORLDS[id].name}</span>
             <span className="tag">{WORLDS[id].tagline}</span>
           </button>
@@ -127,7 +145,7 @@ export function StudioPanel() {
       <div className="panel-header">
         <div>
           <h2>Escenarios</h2>
-          <p>10 paisajes vivos, cada uno con su sonido. Elige uno y ajústalo mientras se mueve.</p>
+          <p>{WORLD_IDS.length} paisajes vivos, cada uno con su sonido. Toca la escena para interactuar; elige uno y ajústalo mientras se mueve.</p>
         </div>
         <div className="row" style={{ gap: 4 }}>
           <button className="btn btn-sm" onClick={surprise} title="Escena al azar (S)" data-testid="btn-surprise-panel">

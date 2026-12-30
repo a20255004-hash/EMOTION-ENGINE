@@ -12,6 +12,8 @@ interface Voice {
   /** Se llama ~5 veces por segundo para programar eventos y seguir los parámetros. */
   tick(now: number, p: VisualParams): void;
   stop(at: number): void;
+  /** Sonido al tocar la escena (si no se define, suena una campana pentatónica). */
+  tap?(t: number): void;
 }
 
 interface Kit {
@@ -33,7 +35,24 @@ export const SOUNDSCAPE_INFO: Record<WorldId, string> = {
   abyss: 'Rumor profundo, burbujas, sonar y cantos de ballena',
   crystal: 'Campanas de cristal con eco de caverna',
   vortex: 'Drone pulsante y ráfagas de energía',
+  zen: 'Agua que gotea, shishi-odoshi de bambú, shakuhachi y un cuenco lejano',
+  bamboo: 'Viento entre cañas, chasquidos de bambú y una flauta dizi',
+  lotus: 'Agua mansa, ranas, gotas y un guzheng al amanecer',
+  inkmountains: 'Guqin grave, campana de templo, viento y grullas',
+  lanterns: 'Grillos, crepitar del fuego, agua y un erhu nocturno',
+  sakura: 'Brisa, ruiseñor japonés y arpegios de koto',
 };
+
+/**
+ * Escalas pentatónicas (en notas MIDI). Las cinco notas chinas
+ * 宮 gōng, 商 shāng, 角 jué, 徵 zhǐ y 羽 yǔ corresponden a do-re-mi-sol-la.
+ */
+export const PENTA = {
+  gong: [62, 64, 66, 69, 71],
+  yu: [57, 60, 62, 64, 67],
+  yo: [62, 64, 67, 69, 71],
+  in: [64, 65, 69, 71, 72],
+} as const;
 
 // ---------- utilidades ----------
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -166,6 +185,148 @@ function every(min: number, max: number, fn: (t: number) => void) {
       next += rand(min, max) / Math.max(0.2, scale);
     }
   };
+}
+
+
+// ---------- instrumentos de inspiración oriental ----------
+
+/** Cuerda pulsada (guzheng, koto, guqin): sierra filtrada que se apaga, con un leve doblado de afinación. */
+function pluck(k: Kit, dest: AudioNode, freq: number, t: number, vol: number, dur = 2.6, bend = 0) {
+  const o = k.ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(freq * (1 + bend), t);
+  if (bend) o.frequency.exponentialRampToValueAtTime(freq, t + 0.16);
+  const o2 = k.ctx.createOscillator();
+  o2.type = 'triangle';
+  o2.frequency.setValueAtTime(freq * 2.003, t);
+  const f = k.ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.Q.value = 1.5;
+  f.frequency.setValueAtTime(Math.min(9000, freq * 9), t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(200, freq * 1.3), t + dur * 0.45);
+  const g = k.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const g2 = k.ctx.createGain();
+  g2.gain.value = 0.25;
+  o.connect(f);
+  o2.connect(g2).connect(f);
+  f.connect(g).connect(dest);
+  for (const x of [o, o2]) {
+    x.start(t);
+    x.stop(t + dur + 0.05);
+  }
+  o.onended = () => g.disconnect();
+}
+
+/** Flauta de bambú (shakuhachi, dizi): seno con soplo de aire y vibrato que llega tarde. */
+function flute(k: Kit, dest: AudioNode, freq: number, t: number, dur: number, vol: number, from?: number) {
+  const o = k.ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(from ?? freq, t);
+  if (from) o.frequency.exponentialRampToValueAtTime(freq, t + 0.25);
+  const vib = k.ctx.createOscillator();
+  vib.frequency.value = 5 + Math.random();
+  const vibDepth = k.ctx.createGain();
+  vibDepth.gain.setValueAtTime(0, t);
+  vibDepth.gain.linearRampToValueAtTime(freq * 0.012, t + Math.min(dur * 0.6, 0.9));
+  vib.connect(vibDepth).connect(o.frequency);
+  const g = k.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.22);
+  g.gain.setValueAtTime(vol, t + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(dest);
+  const air = k.ctx.createBufferSource();
+  air.buffer = k.noise;
+  const bp = filter(k, 'bandpass', freq * 2, 1.4);
+  const ga = k.ctx.createGain();
+  ga.gain.setValueAtTime(0.0001, t);
+  ga.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.08);
+  ga.gain.exponentialRampToValueAtTime(vol * 0.12, t + 0.4);
+  ga.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  air.connect(bp).connect(ga).connect(dest);
+  air.start(t, Math.random() * 2, dur + 0.1);
+  for (const x of [o, vib]) {
+    x.start(t);
+    x.stop(t + dur + 0.05);
+  }
+  o.onended = () => {
+    g.disconnect();
+    ga.disconnect();
+  };
+}
+
+/** Frase melódica lenta sobre una escala: el gesto típico de flauta o erhu. */
+function phrase(k: Kit, dest: AudioNode, scale: readonly number[], t: number, vol: number, octave = 0, voice: 'flute' | 'erhu' = 'flute') {
+  const len = 3 + Math.floor(Math.random() * 3);
+  let idx = Math.floor(Math.random() * scale.length);
+  let at = t;
+  let prev: number | undefined;
+  for (let i = 0; i < len; i++) {
+    idx = Math.max(0, Math.min(scale.length - 1, idx + pick([-2, -1, 1, 1, 2])));
+    const f = mtof(scale[idx] + octave);
+    const dur = i === len - 1 ? rand(2.2, 3.2) : rand(0.6, 1.4);
+    if (voice === 'flute') flute(k, dest, f, at, dur, vol, prev && Math.random() < 0.4 ? prev : undefined);
+    else erhu(k, dest, f, at, dur, vol, prev);
+    prev = f;
+    at += dur * 0.92;
+  }
+}
+
+/** Erhu: cuerda frotada nasal, con portamento entre notas y vibrato amplio. */
+function erhu(k: Kit, dest: AudioNode, freq: number, t: number, dur: number, vol: number, from?: number) {
+  const o = k.ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(from ?? freq, t);
+  if (from) o.frequency.exponentialRampToValueAtTime(freq, t + 0.18);
+  const vib = k.ctx.createOscillator();
+  vib.frequency.value = 5.5;
+  const vd = k.ctx.createGain();
+  vd.gain.setValueAtTime(0, t);
+  vd.gain.linearRampToValueAtTime(freq * 0.018, t + dur * 0.5);
+  vib.connect(vd).connect(o.frequency);
+  const f1 = filter(k, 'bandpass', 900, 2.5);
+  const f2 = filter(k, 'lowpass', 2600);
+  const g = k.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.18);
+  g.gain.setValueAtTime(vol * 0.9, t + dur * 0.75);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f1).connect(f2).connect(g).connect(dest);
+  for (const x of [o, vib]) {
+    x.start(t);
+    x.stop(t + dur + 0.05);
+  }
+  o.onended = () => g.disconnect();
+}
+
+/** Cuenco tibetano o campana de templo: parciales inarmónicos con batido lento y cola larga. */
+function bowl(k: Kit, dest: AudioNode, freq: number, t: number, vol: number, dur = 9) {
+  for (const [ratio, v] of [
+    [1, 1],
+    [2.71, 0.5],
+    [5.12, 0.22],
+    [8.3, 0.08],
+  ] as const) {
+    for (const beat of [-0.6, 0.6]) {
+      note(k, dest, { freq: freq * ratio + beat, t, dur: dur / Math.sqrt(ratio), vol: (vol * v) / 2, attack: 0.008 });
+    }
+  }
+}
+
+/** Bloque de madera, golpe de caña o shishi-odoshi: tono que cae muy rápido más un chasquido. */
+function wood(k: Kit, dest: AudioNode, freq: number, t: number, vol: number) {
+  note(k, dest, { freq, glideTo: freq * 0.55, t, dur: 0.18, vol, attack: 0.002 });
+  noiseBurst(k, dest, t, 0.05, vol * 0.5, 2500, 1800, 2);
+}
+
+/** Gota de agua: un silbido corto que sube. */
+function drip(k: Kit, dest: AudioNode, t: number, vol: number) {
+  const f = rand(700, 1300);
+  note(k, dest, { freq: f, glideTo: f * 2.4, t, dur: 0.09, vol, attack: 0.002 });
 }
 
 const stopAll = (k: Kit, at: number) => {
@@ -515,7 +676,245 @@ const vortex: Recipe = (k) => {
   };
 };
 
-const RECIPES: Record<WorldId, Recipe> = { ocean, cosmos, atmosphere, aurora, forest, neon, desert, abyss, crystal, vortex };
+
+// ---------- escenarios orientales ----------
+
+const zen: Recipe = (k) => {
+  const w = wind(k, 900, 0.03, 0.6);
+  // Hilo de agua de la fuente de bambú.
+  const trickle = gain(k, 0.03);
+  loopNoise(k).connect(filter(k, 'bandpass', 2400, 1.2)).connect(trickle).connect(k.out);
+  lfo(k, 0.7, 0.012, trickle.gain);
+  const space = echo(k, 0.5, 0.45, 0.55);
+  const drips = every(1.2, 3.5, (t) => drip(k, space, t, 0.025));
+  // Shishi-odoshi: el bambú se llena, cae y golpea la piedra.
+  const knock = every(14, 26, (t) => {
+    wood(k, space, 420, t, 0.18);
+    noiseBurst(k, k.out, t + 0.05, 0.6, 0.03, 1800, 600, 1);
+  });
+  const shaku = every(16, 30, (t) => phrase(k, space, PENTA.yo, t, 0.045, -12));
+  const temple = every(28, 45, (t) => bowl(k, space, mtof(45), t, 0.05, 11));
+  return {
+    tick(now, p) {
+      w.g.gain.setTargetAtTime(0.015 + p.turbulence * 0.03, now, 1);
+      drips(now, 0.5 + p.speed * 0.5);
+      knock(now);
+      shaku(now);
+      temple(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      bowl(k, space, mtof(pick([...PENTA.yo])), t, 0.07, 7);
+    },
+  };
+};
+
+const bamboo: Recipe = (k) => {
+  const leaves = wind(k, 2600, 0.05, 0.5);
+  const low = wind(k, 380, 0.04, 0.7);
+  const space = echo(k, 0.38, 0.35, 0.45);
+  // Las cañas chocan entre sí: golpes huecos en grupos.
+  const clacks = every(2.5, 7, (t) => {
+    const n = 1 + Math.floor(Math.random() * 3);
+    const f = rand(260, 520);
+    for (let i = 0; i < n; i++) wood(k, space, f * rand(0.9, 1.15), t + i * rand(0.08, 0.2), 0.06);
+  });
+  const creak = every(6, 14, (t) => note(k, k.out, { freq: rand(140, 220), glideTo: rand(110, 180), t, dur: rand(0.6, 1.2), vol: 0.015, type: 'sawtooth', attack: 0.2 }));
+  const dizi = every(14, 26, (t) => phrase(k, space, PENTA.gong, t, 0.04, 12));
+  const birds = every(8, 16, (t) => {
+    const base = rand(2600, 3600);
+    for (let i = 0; i < 3; i++) note(k, k.out, { freq: base, glideTo: base * 1.3, t: t + i * 0.16, dur: 0.1, vol: 0.02 });
+  });
+  return {
+    tick(now, p) {
+      leaves.g.gain.setTargetAtTime(0.02 + p.turbulence * 0.06, now, 0.8);
+      leaves.gust.frequency.setTargetAtTime(0.08 + p.speed * 0.12, now, 1);
+      low.g.gain.setTargetAtTime(0.02 + p.turbulence * 0.03, now, 1);
+      clacks(now, 0.4 + p.turbulence);
+      creak(now);
+      dizi(now);
+      birds(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      noiseBurst(k, k.out, t, 1.6, 0.08, 600, 3500, 0.8);
+      for (let i = 0; i < 4; i++) wood(k, space, rand(280, 480), t + 0.2 + i * 0.14, 0.07);
+    },
+  };
+};
+
+const lotus: Recipe = (k) => {
+  const lap = gain(k, 0.12);
+  loopNoise(k, true).connect(filter(k, 'lowpass', 420)).connect(lap).connect(k.out);
+  lfo(k, 0.18, 0.05, lap.gain);
+  const space = echo(k, 0.42, 0.4, 0.5);
+  // Ranas: croar grave pulsado.
+  const frogs = every(3, 8, (t) => {
+    const n = 2 + Math.floor(Math.random() * 3);
+    const f = rand(110, 170);
+    for (let i = 0; i < n; i++) {
+      const o = k.ctx.createOscillator();
+      o.type = 'square';
+      o.frequency.setValueAtTime(f, t + i * 0.22);
+      const am = k.ctx.createGain();
+      am.gain.setValueAtTime(0.0001, t + i * 0.22);
+      am.gain.exponentialRampToValueAtTime(0.03, t + i * 0.22 + 0.02);
+      am.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.22 + 0.16);
+      o.connect(filter(k, 'lowpass', 700)).connect(am).connect(k.out);
+      o.start(t + i * 0.22);
+      o.stop(t + i * 0.22 + 0.2);
+    }
+  });
+  const drips = every(2, 5, (t) => drip(k, space, t, 0.02));
+  // Guzheng: arpegios que caen sobre la escala pentatónica.
+  const zheng = every(7, 13, (t) => {
+    const start = Math.floor(Math.random() * 3);
+    const notes = [...PENTA.gong, ...PENTA.gong.map((n) => n + 12)].slice(start, start + 5 + Math.floor(Math.random() * 3));
+    notes.forEach((n, i) => pluck(k, space, mtof(n), t + i * rand(0.12, 0.2), 0.05, 3.2, i === notes.length - 1 ? 0.02 : 0));
+  });
+  const birds = every(7, 14, (t) => {
+    const base = rand(2200, 3000);
+    note(k, k.out, { freq: base, glideTo: base * 1.5, t, dur: 0.18, vol: 0.02 });
+    note(k, k.out, { freq: base * 1.4, glideTo: base, t: t + 0.22, dur: 0.22, vol: 0.018 });
+  });
+  return {
+    tick(now, p) {
+      lap.gain.setTargetAtTime(0.07 + p.turbulence * 0.08, now, 1);
+      frogs(now);
+      drips(now, 0.6 + p.speed * 0.4);
+      zheng(now, 0.6 + p.speed * 0.4);
+      birds(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      drip(k, space, t, 0.06);
+      pluck(k, space, mtof(pick([...PENTA.gong]) + 12), t + 0.05, 0.07, 3.5, 0.03);
+    },
+  };
+};
+
+const inkmountains: Recipe = (k) => {
+  const w = wind(k, 700, 0.05, 0.6);
+  const high = wind(k, 3200, 0.008, 0.4);
+  const space = echo(k, 0.7, 0.5, 0.6);
+  // Guqin: cuerdas graves con deslizamientos, nota a nota, con mucho silencio entre medias.
+  const qin = every(5, 10, (t) => {
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) pluck(k, space, mtof(pick([...PENTA.yu]) - 12), t + i * rand(0.5, 1.1), 0.08, 5, Math.random() < 0.5 ? rand(-0.04, 0.05) : 0);
+  });
+  const temple = every(18, 32, (t) => bowl(k, space, mtof(38), t, 0.07, 14));
+  // Llamada de grulla: trompeteo agudo con vibrato.
+  const crane = every(15, 28, (t) => {
+    for (let i = 0; i < 2; i++) {
+      const f = rand(820, 980);
+      note(k, space, { freq: f, glideTo: f * 1.25, t: t + i * 0.35, dur: 0.3, vol: 0.025, type: 'triangle', attack: 0.03 });
+    }
+  });
+  return {
+    tick(now, p) {
+      w.g.gain.setTargetAtTime(0.025 + p.turbulence * 0.04, now, 1);
+      high.g.gain.setTargetAtTime(0.004 + p.fogDensity * 0.01, now, 1);
+      qin(now, 0.5 + p.speed * 0.5);
+      temple(now);
+      crane(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      bowl(k, space, mtof(pick([...PENTA.yu]) - 12), t, 0.06, 9);
+      crane(t + 0.6);
+    },
+  };
+};
+
+const lanterns: Recipe = (k) => {
+  const crickets: GainNode[] = [];
+  for (const [f, rate] of [
+    [4600, 30],
+    [5300, 24],
+  ]) {
+    const o = k.ctx.createOscillator();
+    o.frequency.value = f;
+    const am = gain(k, 0);
+    const env = gain(k, 0.01);
+    o.connect(am).connect(env).connect(k.out);
+    o.start();
+    k.nodes.push(o);
+    lfo(k, rate, 1, am.gain, 'square');
+    lfo(k, rand(0.2, 0.5), 0.01, env.gain);
+    crickets.push(env);
+  }
+  const lap = gain(k, 0.06);
+  loopNoise(k, true).connect(filter(k, 'lowpass', 380)).connect(lap).connect(k.out);
+  // Crepitar suave de las llamas.
+  const crackle = every(0.15, 0.6, (t) => noiseBurst(k, k.out, t, 0.03, rand(0.01, 0.03), rand(1500, 4000), rand(1000, 3000), 3));
+  // Colchón cálido en re: tónica, quinta y sexta.
+  const pad = gain(k, 0.0);
+  const lp = filter(k, 'lowpass', 900);
+  pad.connect(lp).connect(k.out);
+  for (const n of [50, 57, 62, 66]) {
+    const o = k.ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = mtof(n);
+    lfo(k, rand(0.1, 0.2), 4, o.detune);
+    o.connect(pad);
+    o.start();
+    k.nodes.push(o);
+  }
+  pad.gain.value = 0.015;
+  const space = echo(k, 0.55, 0.45, 0.5);
+  const melody = every(16, 28, (t) => phrase(k, space, PENTA.gong, t, 0.035, 0, 'erhu'));
+  const chimes = every(9, 18, (t) => {
+    for (let i = 0; i < 3; i++) bell(k, space, mtof(pick([...PENTA.gong]) + 24), t + i * rand(0.1, 0.3), 0.015, 2.5);
+  });
+  return {
+    tick(now, p) {
+      lap.gain.setTargetAtTime(0.03 + p.turbulence * 0.05, now, 1);
+      crackle(now, 0.4 + p.intensity * 0.5);
+      melody(now);
+      chimes(now, 0.5 + p.particleDensity * 0.8);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      // El papel se enciende y la linterna sube: un soplo y una campanita.
+      noiseBurst(k, k.out, t, 0.8, 0.05, 400, 1600, 1);
+      bell(k, space, mtof(pick([...PENTA.gong]) + 24), t + 0.3, 0.05, 3);
+    },
+  };
+};
+
+const sakura: Recipe = (k) => {
+  const breeze = wind(k, 1500, 0.03, 0.5);
+  const space = echo(k, 0.45, 0.4, 0.5);
+  // Koto en la escala in (miyako-bushi), con arpegios y notas sueltas.
+  const koto = every(6, 11, (t) => {
+    const scale = [...PENTA.in, ...PENTA.in.map((n) => n + 12)];
+    const start = Math.floor(Math.random() * 4);
+    const n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) pluck(k, space, mtof(scale[start + i]), t + i * rand(0.16, 0.32), 0.05, 2.4, i === n - 1 && Math.random() < 0.5 ? 0.03 : 0);
+  });
+  // Uguisu (ruiseñor japonés): silbido largo y trino «ho-hokekyo».
+  const uguisu = every(12, 22, (t) => {
+    note(k, k.out, { freq: 1500, glideTo: 1650, t, dur: 0.9, vol: 0.025, attack: 0.1 });
+    const base = 2300;
+    for (let i = 0; i < 3; i++) note(k, k.out, { freq: base + i * 180, glideTo: base + i * 180 - 400, t: t + 1.05 + i * 0.13, dur: 0.11, vol: 0.022 });
+  });
+  const shaku = every(22, 40, (t) => phrase(k, space, PENTA.in, t, 0.03, -12));
+  return {
+    tick(now, p) {
+      breeze.g.gain.setTargetAtTime(0.015 + p.turbulence * 0.04, now, 1);
+      koto(now, 0.6 + p.speed * 0.4);
+      uguisu(now);
+      shaku(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      noiseBurst(k, k.out, t, 1.2, 0.06, 900, 2600, 0.7);
+      [0, 2, 4].forEach((d, i) => pluck(k, space, mtof(PENTA.in[d] + 12), t + i * 0.12, 0.06, 2.6));
+    },
+  };
+};
+
+const RECIPES: Record<WorldId, Recipe> = { ocean, cosmos, atmosphere, aurora, forest, neon, desert, abyss, crystal, vortex, zen, bamboo, lotus, inkmountains, lanterns, sakura };
 
 interface Active {
   world: WorldId;
@@ -547,6 +946,16 @@ class SoundscapeEngine {
 
   /** Debe llamarse desde un gesto del usuario la primera vez (política de autoplay). */
   start() {
+    this.init();
+    this.enabled = true;
+    audioEngine.ambienceOn = true;
+    this.switchTo(this.world);
+    this.timer ??= setInterval(() => this.tick(), 200);
+    this.emit();
+  }
+
+  /** Prepara el contexto de audio y la cadena de salida (sin empezar a sonar). */
+  private init() {
     const ctx = audioEngine.ensure();
     if (!this.master) {
       this.master = ctx.createGain();
@@ -567,11 +976,42 @@ class SoundscapeEngine {
       this.noise = makeNoise(ctx, false);
       this.brown = makeNoise(ctx, true);
     }
-    this.enabled = true;
-    audioEngine.ambienceOn = true;
-    this.switchTo(this.world);
-    this.timer ??= setInterval(() => this.tick(), 200);
-    this.emit();
+    return ctx;
+  }
+
+  /** Un toque sobre la escena: cada paisaje responde con su propio sonido. */
+  tap(world: WorldId) {
+    const ctx = audioEngine.context;
+    const cur = this.current;
+    if (!this.enabled || !ctx || !cur || cur.world !== world || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.01;
+    if (cur.voice.tap) cur.voice.tap(t);
+    else {
+      const kit = this.kit(cur.out);
+      bell(kit, echo(kit, 0.4, 0.4, 0.5), mtof(pick([...PENTA.gong]) + 12), t, 0.06, 3.5);
+    }
+  }
+
+  /**
+   * Nota suelta a petición (los tonos de los Cinco Elementos): suena aunque el
+   * ambiente esté apagado, porque responde a un gesto explícito.
+   */
+  chime(kind: 'bowl' | 'pluck' | 'flute', midi: number) {
+    const ctx = this.init();
+    if (!this.master) return;
+    const out = ctx.createGain();
+    out.connect(this.master);
+    const kit = this.kit(out);
+    const t = ctx.currentTime + 0.02;
+    const space = echo(kit, 0.45, 0.4, 0.5);
+    if (kind === 'bowl') bowl(kit, space, mtof(midi), t, 0.12, 8);
+    else if (kind === 'pluck') pluck(kit, space, mtof(midi), t, 0.12, 3.5, 0.02);
+    else flute(kit, space, mtof(midi), t, 2.4, 0.09);
+    setTimeout(() => out.disconnect(), 10000);
+  }
+
+  private kit(out: GainNode): Kit {
+    return { ctx: audioEngine.context!, out, noise: this.noise!, brown: this.brown!, nodes: [] };
   }
 
   stop() {

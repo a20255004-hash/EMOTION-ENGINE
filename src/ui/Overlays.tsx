@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { WORLD_IDS } from '../../shared/params';
+import { verseOfDay } from '../tao/wisdom';
+import { Taijitu } from './components/Tao';
 import { WORLDS } from '../../shared/presets';
 import { COMMAND_EXAMPLES } from '../nlp/commands';
 import { LOCAL_CAPABILITIES } from '../nlp/localInterpreter';
@@ -10,7 +12,8 @@ import { Icon } from './components/Icon';
 import { worldArt } from './panels/StudioPanel';
 
 const SHORTCUTS: [string, string][] = [
-  ['1 – 9, 0', 'Cambiar entre los 10 escenarios'],
+  ['1 – 9, 0', 'Ir a los 10 primeros escenarios'],
+  ['Clic / toque', 'Interactuar con el escenario: ondas, ráfagas, linternas, grullas'],
   ['S', 'Sorpréndeme: escena al azar'],
   ['M', 'Activar o silenciar el sonido ambiente'],
   ['Espacio', 'Pausar / reanudar'],
@@ -107,6 +110,7 @@ export function Welcome() {
   };
   useEscape(close);
   if (!open || !ready) return null;
+  const verse = verseOfDay();
   const start = (withSound: boolean, doSurprise = false) => {
     if (withSound) setAmbience(true);
     if (doSurprise) surprise();
@@ -120,13 +124,31 @@ export function Welcome() {
             <span key={w} style={{ background: worldArt(w) }} title={WORLDS[w].name} />
           ))}
         </div>
-        <h2 id="welcome-title">Un lugar para escucharte</h2>
+        <div className="welcome-mark">
+          <Taijitu size={54} spin />
+          <div>
+            <span className="verse-kicker">情之道 · El camino de las emociones</span>
+            <h2 id="welcome-title">Un lugar para escucharte</h2>
+          </div>
+        </div>
         <p>
-          EMOTION ENGINE reúne 10 paisajes vivos, cada uno con su propio sonido ambiente. Eliges el que te llame y tú decides qué emoción te despierta: ningún paisaje viene asignado a una emoción.
+          EMOTION ENGINE reúne {WORLD_IDS.length} paisajes vivos, cada uno con su propio sonido ambiente; tócalos y te responden. Eliges el que te llame y tú decides qué emoción te despierta.
         </p>
+        <figure className="verse-card compact">
+          <blockquote>
+            <p className="verse-zh" lang="zh-Hant">
+              {verse.zh}
+            </p>
+            <p className="verse-es">{verse.es}</p>
+          </blockquote>
+          <figcaption>{verse.source}</figcaption>
+        </figure>
         <ol className="welcome-steps">
           <li>
             <strong>Sentir</strong>: escoge un escenario, escucha cómo suena y nombra lo que sientes. Un círculo te guía a respirar y puedes escribir una nota privada.
+          </li>
+          <li>
+            <strong>Tao</strong>: equilibra el yin y el yang, recorre los Cinco Elementos y consulta el I Ching como espejo.
           </li>
           <li>
             <strong>Studio</strong>: cambia el escenario con controles o frases cortas como «más lento» o «paleta neón».

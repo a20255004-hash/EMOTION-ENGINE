@@ -25,7 +25,7 @@ export const LOCAL_CAPABILITIES = [
   'Valores concretos: «velocidad a 2», «partículas al 80 %», «niebla al 10%».',
   'Colores por nombre: «partículas doradas», «luz roja», «cielo violeta», «acentos turquesa», «paleta fría».',
   'Atmósferas: serena, misteriosa, épica, melancólica, eufórica, onírica, amenazante, cálida, fría.',
-  'Cámara: órbita, deriva, travesía, fija. 10 escenarios: «llévame al bosque», «aurora boreal», «modo neón», «vórtice»…',
+  'Cámara: órbita, deriva, travesía, fija. 16 escenarios: «llévame al bosque», «jardín zen», «cerezos», «linternas», «montañas de tinta», «estanque de lotos»…',
   'Paletas: atardecer, neón, pastel, monocromo, fuego, hielo, selva, océano, oro, vaporwave («paleta pastel»).',
   'Más atmósferas: romántica, futurista, psicodélica, minimalista, caótica.',
   'Órdenes: «sorpréndeme», «pausa», «reanuda», «haz una captura», «pantalla completa», «activa / apaga el sonido», «sube el volumen», «pon música», «reproduce la historia», «abre sound lab», «guarda una versión», «deshaz».',

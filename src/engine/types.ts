@@ -31,5 +31,13 @@ export interface World {
   readonly framing: CameraFraming;
   /** Avanza la simulación; `time` es tiempo de animación (ya escalado por velocidad). */
   update(dt: number, time: number, params: VisualParams, camera: THREE.PerspectiveCamera): void;
+  /**
+   * Respuesta a un toque o clic sobre la escena. `point` es el punto tocado en
+   * el plano de interacción (y = `interactY`, 0 por defecto).
+   */
+  interact?(point: THREE.Vector3, time: number): void;
+  readonly interactY?: number;
+  /** Multiplica el resplandor (bloom): los escenarios claros lo atenúan para no velar la imagen. */
+  readonly bloomScale?: number;
   dispose(): void;
 }

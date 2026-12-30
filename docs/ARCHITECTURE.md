@@ -24,17 +24,22 @@ src/engine/                 ← motor visual (Three.js)
   CameraRig.ts              órbita / deriva / travesía / fija + control manual
   Particles.ts              partículas GPU con densidad por drawRange
   SkyDome.ts, glsl.ts       cielo procedural y ruido simplex/fbm
-  worlds/                   10 mundos (interfaz World) + common.ts (paleta, envoltura infinita, azar determinista)
+  worlds/                   16 mundos (interfaz World) + common.ts (paleta, envoltura infinita, azar determinista)
+                            + orient.ts (geometrías con color por vértice, ondas de toque, cordillera pintada)
   post/FinalPass.ts         aberración, tono, saturación, viñeta, grano, fundidos
-  host.ts                   une store ↔ motor y aplica la modulación de audio por fotograma
+  host.ts                   une store ↔ motor, aplica la modulación de audio y hace sonar los toques
 
 src/audio/                  ← Web Audio API
   AudioEngine.ts            reproducción, micrófono, analyser, destino de grabación
   analysis.ts               bandas, detector de pulsos, envolvente (puro, testeado)
   modulation.ts             parámetros efectivos = base + Σ vinculaciones (no toca el estado guardado)
-  soundscape.ts             paisajes sonoros generativos por escenario (recetas Web Audio, fundido cruzado)
+  soundscape.ts             paisajes sonoros generativos por escenario (recetas Web Audio, fundido cruzado),
+                            instrumentos de inspiración oriental, sonido al tocar y tonos de los Cinco Elementos
   demoTrack.ts, tracks.ts   pista sintetizada y gestión de pistas del proyecto
 
+src/tao/                    ← filosofía: elements.ts (Wu Xing, ciclos, mirada sobre las emociones),
+                              iching.ts (trigramas, secuencia del rey Wen, tres monedas), wisdom.ts (versos y conceptos),
+                              balance.ts (yin-yang → parámetros, reversible)
 src/nlp/localInterpreter.ts ← reglas → operaciones + órdenes de app; devuelve también lo no reconocido
 src/nlp/commands.ts         ← órdenes de aplicación (pausa, captura, sonido, navegación…)
 src/nlp/surprise.ts         ← «Sorpréndeme»: combinación aleatoria de operaciones validadas
@@ -61,6 +66,10 @@ IA (server) ┘     (zod)          (recorte/rechazo)                      ├─
                                                                         └─► host.ts ─► engine.setScene()
 Cada fotograma: engine ─► modulator(base) = base + audio·vinculaciones ─► mundo.update() ─► composer.render()
 ```
+
+## Interacción por toque
+
+`Engine` distingue un toque (pulsar y soltar sin moverse, < 450 ms) de un arrastre de cámara. En un toque calcula el punto del plano de interacción del mundo (`World.interactY`), llama a `World.interact(punto, tiempo)` y a `onTap` (que `host.ts` conecta con `soundscape.tap`). Todos los mundos «laten» un instante (más brillo y ondas que se desvanecen); los orientales además responden a su manera: círculos en la arena (`Ripples` → uniform `uRipples[8]`), ráfagas que doblan el bambú o arrancan pétalos, ondas y koi que acuden, grullas que levantan el vuelo, una linterna nueva. `World.bloomScale` atenúa el resplandor en los escenarios claros.
 
 ## Esquemas principales
 
