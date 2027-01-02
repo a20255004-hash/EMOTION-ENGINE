@@ -41,6 +41,12 @@ export const SOUNDSCAPE_INFO: Record<WorldId, string> = {
   inkmountains: 'Guqin grave, campana de templo, viento y grullas',
   lanterns: 'Grillos, crepitar del fuego, agua y un erhu nocturno',
   sakura: 'Brisa, ruiseñor japonés y arpegios de koto',
+  storm: 'Lluvia intensa, viento y truenos que retumban',
+  volcano: 'Rugido profundo, lava que burbujea y estallidos',
+  waterfall: 'El estruendo del agua, aves tropicales y cigarras',
+  meadow: 'Brisa entre la lavanda, abejas, alondras y una campana lejana',
+  winter: 'Viento suave, chimenea que crepita, cascabeles y un búho',
+  planet: 'Drone cósmico, brillo de anillos y pulsos de púlsar',
 };
 
 /**
@@ -914,7 +920,239 @@ const sakura: Recipe = (k) => {
   };
 };
 
-const RECIPES: Record<WorldId, Recipe> = { ocean, cosmos, atmosphere, aurora, forest, neon, desert, abyss, crystal, vortex, zen, bamboo, lotus, inkmountains, lanterns, sakura };
+
+// ---------- paisajes de la naturaleza y del espacio ----------
+
+/** Trueno: crujido inicial y retumbo grave que se aleja. */
+function thunder(k: Kit, t: number, vol: number, near = false) {
+  if (near) noiseBurst(k, k.out, t, 0.25, vol * 0.8, 3000, 900, 0.6);
+  const s = k.ctx.createBufferSource();
+  s.buffer = k.brown;
+  const lp = filter(k, 'lowpass', 260, 0.7);
+  lp.frequency.setValueAtTime(near ? 900 : 300, t);
+  lp.frequency.exponentialRampToValueAtTime(60, t + 5);
+  const g = k.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + (near ? 0.08 : 0.6));
+  g.gain.exponentialRampToValueAtTime(vol * 0.4, t + 1.6);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 6);
+  s.connect(lp).connect(g).connect(k.out);
+  s.start(t, Math.random() * 2, 6.2);
+  s.onended = () => g.disconnect();
+}
+
+const storm: Recipe = (k) => {
+  const rain = gain(k, 0.12);
+  loopNoise(k).connect(filter(k, 'bandpass', 3200, 0.5)).connect(rain).connect(k.out);
+  const body = gain(k, 0.1);
+  loopNoise(k, true).connect(filter(k, 'lowpass', 900)).connect(body).connect(k.out);
+  const w = wind(k, 500, 0.06, 0.7);
+  const patter = every(0.05, 0.2, (t) => noiseBurst(k, k.out, t, 0.03, rand(0.004, 0.012), rand(2500, 6000), rand(1500, 4000), 4));
+  const rumbles = every(8, 18, (t) => thunder(k, t, rand(0.12, 0.25)));
+  return {
+    tick(now, p) {
+      rain.gain.setTargetAtTime(0.05 + p.particleDensity * 0.14, now, 1);
+      w.g.gain.setTargetAtTime(0.03 + p.turbulence * 0.06, now, 1);
+      patter(now, 0.3 + p.particleDensity);
+      rumbles(now, 0.4 + p.turbulence);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      thunder(k, t + 0.05, 0.35, true);
+    },
+  };
+};
+
+const volcano: Recipe = (k) => {
+  const rumble = gain(k, 0.18);
+  loopNoise(k, true).connect(filter(k, 'lowpass', 90, 0.9)).connect(rumble).connect(k.out);
+  const swell = lfo(k, 0.07, 0.08, rumble.gain);
+  const sub = k.ctx.createOscillator();
+  sub.frequency.value = 32;
+  sub.connect(gain(k, 0.05)).connect(k.out);
+  sub.start();
+  k.nodes.push(sub);
+  const bubbles = every(0.3, 1.2, (t) => {
+    const f = rand(60, 140);
+    note(k, k.out, { freq: f, glideTo: f * rand(1.5, 2.5), t, dur: rand(0.08, 0.2), vol: rand(0.03, 0.07), attack: 0.01 });
+  });
+  const crackle = every(0.08, 0.4, (t) => noiseBurst(k, k.out, t, 0.03, rand(0.01, 0.03), rand(1200, 3500), rand(800, 2500), 3));
+  const booms = every(12, 26, (t) => {
+    note(k, k.out, { freq: 55, glideTo: 28, t, dur: 2.5, vol: 0.18, attack: 0.02 });
+    noiseBurst(k, k.out, t, 1.2, 0.08, 400, 80, 0.7);
+  });
+  return {
+    tick(now, p) {
+      swell.frequency.setTargetAtTime(0.04 + p.speed * 0.06, now, 1);
+      bubbles(now, 0.4 + p.complexity);
+      crackle(now, 0.3 + p.intensity * 0.5);
+      booms(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      note(k, k.out, { freq: 70, glideTo: 26, t, dur: 3, vol: 0.28, attack: 0.01 });
+      noiseBurst(k, k.out, t, 1.6, 0.14, 1200, 90, 0.6);
+      for (let i = 0; i < 8; i++) noiseBurst(k, k.out, t + 0.3 + i * rand(0.08, 0.2), 0.04, 0.03, 3000, 1500, 3);
+    },
+  };
+};
+
+const waterfall: Recipe = (k) => {
+  const roar = gain(k, 0.16);
+  loopNoise(k, true).connect(filter(k, 'lowpass', 1400, 0.5)).connect(roar).connect(k.out);
+  const hiss = gain(k, 0.05);
+  loopNoise(k).connect(filter(k, 'bandpass', 2600, 0.4)).connect(hiss).connect(k.out);
+  lfo(k, 0.13, 0.02, roar.gain);
+  // Cigarras: tono agudo con pulsos rápidos que vienen y van.
+  const cicada = k.ctx.createOscillator();
+  cicada.type = 'square';
+  cicada.frequency.value = 5200;
+  const cam = gain(k, 0);
+  const cenv = gain(k, 0.004);
+  cicada.connect(filter(k, 'bandpass', 5200, 6)).connect(cam).connect(cenv).connect(k.out);
+  cicada.start();
+  k.nodes.push(cicada);
+  lfo(k, 45, 1, cam.gain, 'square');
+  lfo(k, 0.08, 0.004, cenv.gain);
+  const space = echo(k, 0.35, 0.3, 0.35);
+  const birds = every(3, 8, (t) => {
+    const kind = Math.random();
+    if (kind < 0.4) {
+      // Tucán: dos notas huecas.
+      note(k, space, { freq: rand(500, 700), glideTo: rand(400, 500), t, dur: 0.25, vol: 0.03, type: 'triangle' });
+      note(k, space, { freq: rand(500, 700), glideTo: rand(400, 500), t: t + 0.32, dur: 0.25, vol: 0.03, type: 'triangle' });
+    } else {
+      const base = rand(1800, 3200);
+      const n = 3 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < n; i++) note(k, space, { freq: base * rand(0.9, 1.2), glideTo: base * rand(1.2, 1.6), t: t + i * 0.09, dur: 0.07, vol: 0.02 });
+    }
+  });
+  return {
+    tick(now, p) {
+      roar.gain.setTargetAtTime(0.1 + p.waveAmplitude * 0.1, now, 1);
+      birds(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      noiseBurst(k, k.out, t, 0.7, 0.1, 2200, 500, 0.8);
+      drip(k, space, t + 0.2, 0.05);
+      bell(k, space, mtof(pick([...PENTA.gong]) + 24), t + 0.3, 0.03, 2.5);
+    },
+  };
+};
+
+const meadow: Recipe = (k) => {
+  const breeze = wind(k, 1100, 0.04, 0.5);
+  // Abejas: zumbido que se acerca y se aleja.
+  const bee = k.ctx.createOscillator();
+  bee.type = 'sawtooth';
+  bee.frequency.value = 210;
+  lfo(k, 7, 6, bee.frequency);
+  const beeGain = gain(k, 0.0);
+  bee.connect(filter(k, 'bandpass', 420, 2)).connect(beeGain).connect(k.out);
+  bee.start();
+  k.nodes.push(bee);
+  lfo(k, 0.09, 0.008, beeGain.gain);
+  beeGain.gain.value = 0.008;
+  const space = echo(k, 0.6, 0.35, 0.4);
+  const larks = every(4, 9, (t) => {
+    const n = 6 + Math.floor(Math.random() * 8);
+    let f = rand(2600, 3400);
+    for (let i = 0; i < n; i++) {
+      f *= rand(0.9, 1.12);
+      note(k, k.out, { freq: f, glideTo: f * rand(0.85, 1.2), t: t + i * 0.07, dur: 0.06, vol: 0.018 });
+    }
+  });
+  const church = every(30, 55, (t) => {
+    for (let i = 0; i < 3; i++) bell(k, space, mtof(55), t + i * 1.8, 0.03, 5);
+  });
+  return {
+    tick(now, p) {
+      breeze.g.gain.setTargetAtTime(0.02 + p.turbulence * 0.05, now, 1);
+      larks(now);
+      church(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      noiseBurst(k, k.out, t, 1.4, 0.06, 700, 2400, 0.7);
+      [0, 2, 4].forEach((d, i) => bell(k, space, mtof(PENTA.gong[d] + 24), t + 0.2 + i * 0.15, 0.025, 2.5));
+    },
+  };
+};
+
+const winter: Recipe = (k) => {
+  const w = wind(k, 1500, 0.03, 0.4);
+  const low = wind(k, 300, 0.025, 0.6);
+  const fire = every(0.1, 0.5, (t) => noiseBurst(k, k.out, t, 0.02, rand(0.003, 0.01), rand(1500, 4000), rand(1000, 3000), 3));
+  const space = echo(k, 0.5, 0.4, 0.5);
+  // Cascabeles de un trineo lejano.
+  const sleigh = every(25, 45, (t) => {
+    for (let i = 0; i < 16; i++) bell(k, space, mtof(pick([88, 91, 93])), t + i * 0.11 + rand(0, 0.03), 0.008, 0.6);
+  });
+  const owl = every(18, 34, (t) => {
+    for (const [dt, f] of [
+      [0, 380],
+      [0.6, 360],
+      [0.95, 360],
+    ]) note(k, space, { freq: f, glideTo: f * 0.92, t: t + dt, dur: 0.35, vol: 0.04, attack: 0.05 });
+  });
+  return {
+    tick(now, p) {
+      w.g.gain.setTargetAtTime(0.015 + p.turbulence * 0.04, now, 1);
+      low.g.gain.setTargetAtTime(0.015 + p.turbulence * 0.02, now, 1);
+      fire(now, 0.5 + p.intensity * 0.3);
+      sleigh(now);
+      owl(now);
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      noiseBurst(k, k.out, t, 1.2, 0.05, 2400, 900, 0.6);
+      for (let i = 0; i < 5; i++) bell(k, space, mtof(pick([84, 86, 88, 91, 93])), t + 0.15 + i * 0.09, 0.02, 1.8);
+    },
+  };
+};
+
+const planet: Recipe = (k) => {
+  const drone = gain(k, 0.05);
+  const lp = filter(k, 'lowpass', 700, 1);
+  for (const [f, d] of [
+    [55, 0],
+    [55.4, 0],
+    [82.5, 3],
+    [110, -4],
+  ]) {
+    const o = k.ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = f;
+    o.detune.value = d;
+    o.connect(lp);
+    o.start();
+    k.nodes.push(o);
+  }
+  lp.connect(drone).connect(k.out);
+  lfo(k, 0.03, 300, lp.frequency);
+  const space = echo(k, 0.8, 0.55, 0.6);
+  const shimmer = every(0.4, 1.4, (t) => note(k, space, { freq: mtof(pick([88, 91, 93, 95, 98, 100])), t, dur: 2.2, vol: 0.012, attack: 0.6 }));
+  let next = 0;
+  return {
+    tick(now, p) {
+      shimmer(now, 0.4 + p.particleDensity);
+      // Púlsar: golpes regulares muy suaves, a un ritmo que sigue a la velocidad.
+      if (next < now) next = now + 0.1;
+      while (next < now + 0.3) {
+        noiseBurst(k, k.out, next, 0.02, 0.012, 1800, 1200, 6);
+        next += 1.2 / Math.max(0.3, p.speed);
+      }
+    },
+    stop: (at) => stopAll(k, at),
+    tap(t) {
+      noiseBurst(k, space, t, 1.4, 0.05, 500, 7000, 2);
+      bell(k, space, mtof(pick([84, 86, 91, 93])), t + 0.4, 0.04, 4);
+    },
+  };
+};
+
+const RECIPES: Record<WorldId, Recipe> = { ocean, cosmos, atmosphere, aurora, forest, neon, desert, abyss, crystal, vortex, zen, bamboo, lotus, inkmountains, lanterns, sakura, storm, volcano, waterfall, meadow, winter, planet };
 
 interface Active {
   world: WorldId;

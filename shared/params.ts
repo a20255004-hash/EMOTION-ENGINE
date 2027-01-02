@@ -7,7 +7,7 @@
  * hace aparecer automáticamente en todos esos lugares.
  */
 
-export const WORLD_IDS = ['ocean', 'cosmos', 'atmosphere', 'aurora', 'forest', 'neon', 'desert', 'abyss', 'crystal', 'vortex', 'zen', 'bamboo', 'lotus', 'inkmountains', 'lanterns', 'sakura'] as const;
+export const WORLD_IDS = ['ocean', 'cosmos', 'atmosphere', 'aurora', 'forest', 'neon', 'desert', 'abyss', 'crystal', 'vortex', 'zen', 'bamboo', 'lotus', 'inkmountains', 'lanterns', 'sakura', 'storm', 'volcano', 'waterfall', 'meadow', 'winter', 'planet'] as const;
 export type WorldId = (typeof WORLD_IDS)[number];
 
 export const CAMERA_MODES = ['orbit', 'drift', 'flythrough', 'static'] as const;

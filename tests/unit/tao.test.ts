@@ -137,6 +137,12 @@ describe('Intérprete con los nuevos escenarios', () => {
     ['un estanque con koi', 'lotus'],
     ['festival de linternas', 'lanterns'],
     ['bosque de bambú', 'bamboo'],
+    ['tormenta con relámpagos', 'storm'],
+    ['llévame al volcán', 'volcano'],
+    ['una cascada con arcoíris', 'waterfall'],
+    ['pradera de lavanda', 'meadow'],
+    ['bosque nevado', 'winter'],
+    ['planeta anillado', 'planet'],
   ])('«%s» abre %s', (text, world) => {
     const r = interpretLocally(text, 'ocean');
     expect(r.operations).toContainEqual({ op: 'setWorld', world });

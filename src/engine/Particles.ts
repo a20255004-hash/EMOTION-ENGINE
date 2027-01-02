@@ -18,7 +18,7 @@ export interface ParticleOptions {
   /** Declaraciones GLSL adicionales (uniformes, funciones) para `motion`. */
   header?: string;
   /** Silueta de cada partícula: punto luminoso (por defecto) o pétalo/hoja. */
-  shape?: 'glow' | 'petal';
+  shape?: 'glow' | 'petal' | 'streak';
 }
 
 /**
@@ -95,7 +95,11 @@ export class Particles {
           float d = length(vec2(c.x * 1.7, c.y));
           if (d > 0.42) discard;
           float glow = smoothstep(0.42, 0.25, d);`
-              : `float d = length(c);
+              : opts.shape === 'streak'
+                ? `float w = abs(c.x);
+          if (w > 0.06) discard;
+          float glow = smoothstep(0.06, 0.0, w) * smoothstep(0.5, 0.1, abs(c.y));`
+                : `float d = length(c);
           if (d > 0.5) discard;
           float core = smoothstep(0.5, 0.0, d);
           float glow = core * core;`
@@ -105,6 +109,8 @@ export class Particles {
           ${
             opts.shape === 'petal'
               ? 'gl_FragColor = vec4(col * (0.8 + 0.3 * vTwinkle) * (0.85 + 0.15 * glow), glow * uOpacity * fog);'
+              : opts.shape === 'streak'
+                ? 'gl_FragColor = vec4(col, glow * 0.55 * uOpacity * fog);'
               : 'gl_FragColor = vec4(col * (0.6 + glow * 1.4), glow * vTwinkle * uOpacity * fog);'
           }
         }`,

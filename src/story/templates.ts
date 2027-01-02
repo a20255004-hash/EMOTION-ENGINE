@@ -109,6 +109,18 @@ export const STORY_TEMPLATES: StoryTemplate[] = [
       { name: '金 Metal · otoño', description: 'Montañas de tinta y niebla: soltar lo que ya cumplió.', world: 'inkmountains', duration: 12, transition: 'fade' },
       { name: '水 Agua · invierno', description: 'El estanque quieto guarda y aclara. Y el ciclo vuelve a empezar.', world: 'lotus', duration: 14, transition: 'fade' },
     ],
+  },  {
+    id: 'nature-journey',
+    name: 'De la tormenta a las estrellas',
+    summary: 'Un viaje por la naturaleza: tormenta, cascada, pradera, nieve, volcán y, al final, el espacio.',
+    scenes: [
+      { name: 'La tormenta', description: 'Lluvia, relámpagos y el faro que guía.', world: 'storm', duration: 10, transition: 'fade' },
+      { name: 'Después de la lluvia', description: 'La cascada y su arcoíris.', world: 'waterfall', duration: 10, transition: 'fade' },
+      { name: 'La pradera', description: 'Lavanda, luz dorada y mariposas.', world: 'meadow', duration: 10, transition: 'fade' },
+      { name: 'El invierno', description: 'Nieve, abetos y una ventana encendida.', world: 'winter', duration: 10, transition: 'fade' },
+      { name: 'El fuego de la tierra', description: 'El volcán despierta.', world: 'volcano', duration: 9, transition: 'flash' },
+      { name: 'Más allá', description: 'Un gigante anillado flota en silencio.', world: 'planet', duration: 12, transition: 'fade' },
+    ],
   },
 ];
 

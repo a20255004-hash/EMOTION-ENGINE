@@ -24,6 +24,12 @@ import { LotusWorld } from './worlds/LotusWorld';
 import { InkMountainsWorld } from './worlds/InkMountainsWorld';
 import { LanternsWorld } from './worlds/LanternsWorld';
 import { SakuraWorld } from './worlds/SakuraWorld';
+import { StormWorld } from './worlds/StormWorld';
+import { VolcanoWorld } from './worlds/VolcanoWorld';
+import { WaterfallWorld } from './worlds/WaterfallWorld';
+import { MeadowWorld } from './worlds/MeadowWorld';
+import { WinterWorld } from './worlds/WinterWorld';
+import { PlanetWorld } from './worlds/PlanetWorld';
 
 export interface EngineStats {
   fps: number;
@@ -70,6 +76,12 @@ const WORLD_FACTORY: Record<WorldId, () => World> = {
   inkmountains: () => new InkMountainsWorld(),
   lanterns: () => new LanternsWorld(),
   sakura: () => new SakuraWorld(),
+  storm: () => new StormWorld(),
+  volcano: () => new VolcanoWorld(),
+  waterfall: () => new WaterfallWorld(),
+  meadow: () => new MeadowWorld(),
+  winter: () => new WinterWorld(),
+  planet: () => new PlanetWorld(),
 };
 
 export class WebGLUnavailableError extends Error {}
