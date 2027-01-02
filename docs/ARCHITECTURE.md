@@ -24,7 +24,7 @@ src/engine/                 ← motor visual (Three.js)
   CameraRig.ts              órbita / deriva / travesía / fija + control manual
   Particles.ts              partículas GPU con densidad por drawRange
   SkyDome.ts, glsl.ts       cielo procedural y ruido simplex/fbm
-  worlds/                   16 mundos (interfaz World) + common.ts (paleta, envoltura infinita, azar determinista)
+  worlds/                   22 mundos (interfaz World) + common.ts (paleta, envoltura infinita, azar determinista)
                             + orient.ts (geometrías con color por vértice, ondas de toque, cordillera pintada)
   post/FinalPass.ts         aberración, tono, saturación, viñeta, grano, fundidos
   host.ts                   une store ↔ motor, aplica la modulación de audio y hace sonar los toques

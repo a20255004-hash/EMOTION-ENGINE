@@ -102,3 +102,40 @@ test('los seis escenarios orientales suenan con su propio paisaje sonoro', async
     expect(level, `sonido de ${w}`).toBeGreaterThan(0.03);
   }
 });
+
+test('los escenarios de naturaleza y espacio responden al toque y suenan', async ({ page }) => {
+  test.setTimeout(200_000);
+  await openStudio(page);
+  await page.getByTestId('btn-ambience').click();
+  const tap = () =>
+    page.evaluate(() => {
+      const r = (window as any).__engine.canvas.getBoundingClientRect();
+      (window as any).__engine.tapAt(r.left + r.width * 0.5, r.top + r.height * 0.7);
+    });
+  const checks: [string, string][] = [
+    ['storm', 'w.bolts.length > 0'],
+    ['volcano', 'w.bombData.length > 0'],
+    ['waterfall', 'w.glow > 0.5'],
+    ['meadow', 'w.gust.z > 0'],
+    ['winter', 'w.gust.z > 0'],
+    ['planet', 'w.comets.length > 0'],
+  ];
+  for (const [w, cond] of checks) {
+    await page.getByTestId(`world-${w}`).click();
+    await expect.poll(() => page.evaluate(() => (window as any).__engine.worldId)).toBe(w);
+    await tap();
+    const ok = await page.evaluate(([id, c]) => new Function('w', `return ${c}`)((window as any).__engine.worlds.get(id)), [w, cond] as const);
+    expect(ok, `toque en ${w}`).toBe(true);
+    const level = await page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 2500));
+      let m = 0;
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 60));
+        const r = (window as any).__audio.lastRaw;
+        m = Math.max(m, r.bass + r.lowMid + r.mid + r.high);
+      }
+      return m;
+    });
+    expect(level, `sonido de ${w}`).toBeGreaterThan(0.03);
+  }
+});

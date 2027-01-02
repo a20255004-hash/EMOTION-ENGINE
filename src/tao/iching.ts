@@ -22,7 +22,7 @@ export const TRIGRAMS: Record<TrigramId, Trigram> = {
   qian: { id: 'qian', glyph: '☰', zh: '乾', pinyin: 'qián', image: 'el Cielo', lines: [1, 1, 1], world: 'cosmos' },
   dui: { id: 'dui', glyph: '☱', zh: '兌', pinyin: 'duì', image: 'el Lago', lines: [1, 1, 0], world: 'lotus' },
   li: { id: 'li', glyph: '☲', zh: '離', pinyin: 'lí', image: 'el Fuego', lines: [1, 0, 1], world: 'lanterns' },
-  zhen: { id: 'zhen', glyph: '☳', zh: '震', pinyin: 'zhèn', image: 'el Trueno', lines: [1, 0, 0], world: 'vortex' },
+  zhen: { id: 'zhen', glyph: '☳', zh: '震', pinyin: 'zhèn', image: 'el Trueno', lines: [1, 0, 0], world: 'storm' },
   xun: { id: 'xun', glyph: '☴', zh: '巽', pinyin: 'xùn', image: 'el Viento', lines: [0, 1, 1], world: 'bamboo' },
   kan: { id: 'kan', glyph: '☵', zh: '坎', pinyin: 'kǎn', image: 'el Agua', lines: [0, 1, 0], world: 'ocean' },
   gen: { id: 'gen', glyph: '☶', zh: '艮', pinyin: 'gèn', image: 'la Montaña', lines: [0, 0, 1], world: 'inkmountains' },

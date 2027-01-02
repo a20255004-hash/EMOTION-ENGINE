@@ -46,6 +46,18 @@ export function worldArt(world: WorldId, p?: Partial<VisualParams>) {
       return `radial-gradient(circle at 30% 30%, ${ac} 0 2.5%, transparent 3%), radial-gradient(circle at 62% 20%, ${pc} 0 2%, transparent 2.5%), radial-gradient(circle at 78% 42%, ${ac} 0 2%, transparent 2.6%), radial-gradient(circle at 46% 48%, ${pc} 0 1.6%, transparent 2.2%), radial-gradient(circle at 20% 58%, ${ac} 0 1.4%, transparent 2%), linear-gradient(180deg, ${sc} 0%, ${bg} 62%, ${sc}cc 63% 100%)`;
     case 'sakura':
       return `radial-gradient(ellipse 22% 18% at 28% 40%, ${pc} 0 70%, transparent 72%), radial-gradient(ellipse 20% 16% at 74% 34%, ${ac}cc 0 70%, transparent 72%), linear-gradient(90deg, transparent 47%, #d2402d 47% 49%, transparent 49% 61%, #d2402d 61% 63%, transparent 63%) 0 70% / 100% 30% no-repeat, linear-gradient(180deg, ${bg} 0 62%, #a9c96a 63%)`;
+    case 'storm':
+      return `linear-gradient(105deg, transparent 46%, #ffffff 47% 48.5%, transparent 49.5%) 0 0 / 100% 55% no-repeat, repeating-linear-gradient(100deg, transparent 0 9px, ${pt}55 9px 10px), radial-gradient(circle at 82% 52%, ${lc} 0 3%, transparent 4%), linear-gradient(180deg, ${sc} 0%, ${bg} 56%, ${pc} 57%, ${sc} 100%)`;
+    case 'volcano':
+      return `linear-gradient(180deg, transparent 0 20%, ${sc}aa 20% 100%) 50% 0 / 30% 60% no-repeat, radial-gradient(ellipse 8% 4% at 50% 36%, ${ac} 0 60%, transparent 70%), conic-gradient(from 160deg at 50% 36%, transparent 0deg, ${sc} 20deg 340deg, transparent 360deg) 0 36% / 100% 64% no-repeat, linear-gradient(180deg, ${bg} 0 70%, ${pc} 71%, ${sc} 100%)`;
+    case 'waterfall':
+      return `linear-gradient(90deg, transparent 44%, #ffffff 44% 56%, transparent 56%) 0 0 / 100% 70% no-repeat, radial-gradient(ellipse 30% 14% at 50% 46%, transparent 60%, #ff6b6b44 62%, #ffd16644 66%, #6bff9a44 70%, #6bb3ff44 74%, transparent 76%), linear-gradient(90deg, ${pc} 0 30%, ${sc} 30% 44%, transparent 44% 56%, ${sc} 56% 70%, ${pc} 70%), linear-gradient(180deg, ${bg} 0%, ${ac} 80%)`;
+    case 'meadow':
+      return `radial-gradient(circle at 75% 42%, ${lc} 0 7%, transparent 8%), repeating-linear-gradient(80deg, ${pc} 0 6px, #7a8a4a 6px 10px) 0 100% / 100% 42% no-repeat, linear-gradient(180deg, ${bg} 0 57%, ${pc} 58%)`;
+    case 'winter':
+      return `radial-gradient(circle at 62% 70%, ${ac} 0 2%, transparent 3%), conic-gradient(from 150deg at 22% 40%, transparent 0deg, ${sc} 0deg 60deg, transparent 60deg) 0 0 / 100% 75% no-repeat, conic-gradient(from 150deg at 80% 46%, transparent 0deg, ${sc}cc 0deg 60deg, transparent 60deg) 0 0 / 100% 80% no-repeat, linear-gradient(180deg, ${bg} 0 66%, #ffffff 67%)`;
+    case 'planet':
+      return `radial-gradient(ellipse 48% 9% at 50% 52%, transparent 55%, ${lc}aa 58%, ${pt}77 70%, transparent 74%), radial-gradient(circle at 50% 52%, ${ac} 0 6%, ${pc} 12% 26%, transparent 27%), radial-gradient(circle at 20% 20%, #ffffff 0 0.6%, transparent 1%), radial-gradient(circle at 80% 78%, #ffffff 0 0.5%, transparent 1%), ${bg}`;
   }
 }
 

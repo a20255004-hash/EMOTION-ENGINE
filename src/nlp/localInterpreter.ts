@@ -268,7 +268,7 @@ function interpretClause(clause: string, world: WorldId): { ops: Operation[]; no
   }
 
   // 2b) Paletas con nombre
-  const palette = PALETTES.find((pl) => pl.keywords.some((k) => t.includes(strip(k))) || t.includes(`paleta ${strip(pl.label)}`));
+  const palette = PALETTES.find((pl) => pl.keywords.some((k) => startsWord(t, strip(k))) || t.includes(`paleta ${strip(pl.label)}`));
   if (palette) {
     for (const [k, v] of Object.entries(palette.colors)) ops.push({ op: 'setColor', param: k as ColorParamId, value: v });
     notes.push(`Paleta «${palette.label}».`);
@@ -379,11 +379,14 @@ function interpretClause(clause: string, world: WorldId): { ops: Operation[]; no
     notes.push('Giro de tono global.');
   }
 
-  // Si solo se nombra un escenario («aurora boreal», «el bosque»), se cambia a él.
-  if (!ops.length) {
+  // Si solo se nombra un escenario («aurora boreal», «el bosque», «tormenta con relámpagos»), se cambia a él.
+  // Un nombre de escenario pesa más que la atmósfera que evoca la misma palabra.
+  if (!ops.length || ops.every((o) => o.op === 'applyMood')) {
     const words = t.trim().split(' ').length;
     const target = matchWorld(t);
-    if (target && words <= 5 && target.id !== world && !findParam(t) && !colorMatch) {
+    if (target && words <= 5 && target.id !== world && !findParam(t)) {
+      ops.length = 0;
+      notes.length = 0;
       ops.push({ op: 'setWorld', world: target.id });
       notes.push(`Cambio al mundo «${target.name}».`);
     }

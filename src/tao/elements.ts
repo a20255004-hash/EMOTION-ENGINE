@@ -49,7 +49,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     tone: { glyph: '角', pinyin: 'jué', midi: 66 },
     voice: 'flute',
     remedy: 'la determinación que pone en marcha',
-    worlds: ['bamboo', 'sakura', 'forest'],
+    worlds: ['bamboo', 'sakura', 'forest', 'storm'],
     teaching: 'La madera empuja hacia la luz. Su fuerza, bien dirigida, es la valentía de crecer; contenida, se vuelve enojo. El bambú se dobla con el viento y no se rompe.',
   },
   fire: {
@@ -66,7 +66,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     tone: { glyph: '徵', pinyin: 'zhǐ', midi: 69 },
     voice: 'pluck',
     remedy: 'la alegría que vuelve a encender',
-    worlds: ['lanterns', 'neon', 'vortex'],
+    worlds: ['lanterns', 'volcano', 'neon', 'vortex'],
     teaching: 'El fuego es la alegría que calienta y comunica. En exceso se agita y se consume; en su medida, ilumina a los demás sin quemarse.',
   },
   earth: {
@@ -83,7 +83,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     tone: { glyph: '宮', pinyin: 'gōng', midi: 62 },
     voice: 'bowl',
     remedy: 'la reflexión serena que da asiento',
-    worlds: ['zen', 'desert', 'atmosphere'],
+    worlds: ['zen', 'meadow', 'desert', 'atmosphere'],
     teaching: 'La tierra es el centro que sostiene. Cuando da vueltas sin descanso se vuelve preocupación; cuando se asienta, se vuelve confianza.',
   },
   metal: {
@@ -100,7 +100,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     tone: { glyph: '商', pinyin: 'shāng', midi: 64 },
     voice: 'bowl',
     remedy: 'el soltar que enfría y aclara',
-    worlds: ['inkmountains', 'crystal', 'cosmos'],
+    worlds: ['inkmountains', 'planet', 'crystal', 'cosmos'],
     teaching: 'El metal es el otoño que deja caer las hojas: separa lo esencial de lo que ya cumplió. Su emoción es la tristeza del soltar; su regalo, la claridad.',
   },
   water: {
@@ -117,7 +117,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     tone: { glyph: '羽', pinyin: 'yǔ', midi: 71 },
     voice: 'pluck',
     remedy: 'la prudencia que recoge y calma',
-    worlds: ['lotus', 'ocean', 'abyss', 'aurora'],
+    worlds: ['lotus', 'waterfall', 'winter', 'ocean', 'abyss', 'aurora'],
     teaching: 'El agua busca el lugar más bajo y por eso todo llega a ella. Guarda la energía en invierno; asustada se paraliza, serena se vuelve profunda.',
   },
 };
